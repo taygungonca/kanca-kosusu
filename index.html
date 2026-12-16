@@ -457,7 +457,7 @@ return{MAPS,VW,VH,W,H,SH,RUN,Level,Body,step,useItem,stepFx,fxHits,stun,bot,rng,
 <script>window.KK_IOS_HTML="<ol><li>Bu sayfayı <b>Safari</b> ile aç (Instagram, WhatsApp gibi uygulamaların içindeki tarayıcıda değil).</li><li><b>Paylaş</b> düğmesine bas (kare ve yukarı ok; bazı sürümlerde ••• menüsünün içinde).</li><li><b>Ana Ekrana Ekle</b>yi seç, sonra <b>Ekle</b>ye bas.</li><li>Ana ekrandaki <b>Kanca Koşusu</b> ikonundan aç. Oyun adres çubuğu olmadan tam ekran açılır.</li></ol><p>Telefonu yan çevirmeyi unutma. Ad ve karakter ayarların ikonla açtığın oyunda ayrıca kaydedilir.</p>";</script>
 <script>
 {
-const C=Core,MAPS=C.MAPS;
+const C=Core,MAPS=C.MAPS;const BV='17';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),pctx=$('pv').getContext('2d');
 let X=ctx;
@@ -721,7 +721,7 @@ function netTick(){
   if(h&&h.sameTab){if(!HR){HR=lastR?JSON.parse(JSON.stringify(lastR)):{id:null,st:'lobby',sc:{},nm:{},cu:{}};hostT0=Date.now()-(HR.st==='go'?6000:0)}hostTick()}
   else HR=null;
   const R=curR();if(!R)return;lastR=R;
-  if(R.st==='go'&&R.id&&!seen.has(R.id)){seen.add(R.id);startOnline(R)}
+  if(R.st==='go'&&R.id&&!seen.has(R.id)){seen.add(R.id);try{startOnline(R)}catch(e){seen.delete(R.id);oops(e)}}
   if(G&&G.mode==='online'&&R.id===G.id&&(R.st==='end'||R.st==='final')&&endSeen!==R.id+R.st){endSeen=R.id+R.st;sfx('win')}
   if(G&&G.mode==='online'&&R.st==='lobby'){startDemo();ui()}
   if(G&&G.mode==='online'){const pm={};for(const p of peers)pm[p.peer]=p;
@@ -731,7 +731,7 @@ function netTick(){
 let lastSend=0,lastJ='';
 function netSend(now){
   if(!room||net==='off'||net==='solo')return;if(now-lastSend<66)return;
-  const pr={v:3,n:myName,lk:LOOK};const g=G;
+  const pr={v:3,bv:BV,n:myName,lk:LOOK};const g=G;
   if(g&&g.mode==='online'&&g.me){const b=g.me;Object.assign(pr,{r:g.id,a:b.alive?1:0,x:+b.x.toFixed(2),y:+b.y.toFixed(2),vx:+b.vx.toFixed(1),vy:+b.vy.toFixed(1),pg:+b.prog.toFixed(1),f:b.f,gr:b.ground?1:0,s:b.slide?1:0,h:b.hook?[+b.hook.ax.toFixed(1),+b.hook.ay.toFixed(1)]:0,st:b.stun>0?1:0,wr:b.wr>0?1:0,wl:b.wall>0&&!b.ground&&b.vy>0?1:0,ph:+(b.ph%100).toFixed(1),fx:g.fx.slice(-6).map(f=>[f.i,f.k,+f.x.toFixed(2),+f.y.toFixed(2),f.arm>0?1:0]),ak:g.ack.slice(-12)})}
   else Object.assign(pr,{r:'',a:0,fx:[],ak:[]});
   const h=hostP();if(HR&&(!h||h.sameTab))pr.R=HR;
@@ -753,6 +753,7 @@ function ui(){
   else if(net==='wait'||!myPeer)nt.textContent='Odaya bağlanıyor…';
   else if(R&&R.st!=='lobby'&&R.id)nt.textContent='Bir maç sürüyor. Sıradaki tura otomatik katılırsın.';
   else nt.textContent=a.length<2?'Odada sadece sen varsın. Arkadaşların sayfayı açınca burada görünür.':(amHost?'Kurucu sensin. Haritayı ve hızı seç, herkes geldiyse turu başlat.':'Kurucunun turu başlatması bekleniyor.');
+  const old=a.filter(p=>p.presence.bv!==BV).length;if(old&&net==='on')nt.textContent='Odadaki '+old+' kişi oyunun eski sürümünü kullanıyor. Herkes sayfayı yenilesin, yoksa oyun takılabilir.';
   const HRp=!amHost&&h&&h.presence.R;
   const hm=HRp&&HRp.m0!=null?MAPS[(+HRp.m0||0)%MAPS.length]:null;
   $('mlab').textContent=hm?'Kurucunun haritası: '+hm.n+' · senin seçimin pratik için':'Başlangıç haritası · turlar haritalar arasında döner';
@@ -769,7 +770,7 @@ function ui(){
   st.style.display=net==='on'?'block':'none';st.disabled=!canStart;
   st.textContent=h&&!amHost?'Kurucu başlatacak':'Turu başlat';
 }
-$('start').onclick=()=>{const h=hostP();if(!h||!h.sameTab)return;if(!HR)HR={id:null,st:'lobby',sc:{},nm:{},cu:{}};HR.st='lobby';newRound();lastJ=''};
+$('start').onclick=()=>{const h=hostP();if(!h||!h.sameTab)return;if(!HR)HR={id:null,st:'lobby',sc:{},nm:{},cu:{}};HR.st='lobby';newRound();lastJ='';lastR=HR;try{seen.add(HR.id);startOnline(HR)}catch(e){seen.delete(HR.id);oops(e)}};
 $('prac').onclick=()=>startPractice(selMap);
 $('again').onclick=()=>startPractice((pracMap+1)%MAPS.length);
 $('tolob').onclick=()=>{startDemo();ui()};
@@ -957,15 +958,18 @@ function drawPreview(now){
 /* ---------- loop ---------- */
 startDemo();ui();netInit();
 let last=performance.now(),acc=0,uiT=0;
+let oopsT=0;
+function oops(e){try{console.error(e)}catch(_){}const n=performance.now();if(n-oopsT>4000){oopsT=n;toast('Hata: '+String(e&&e.message||e).slice(0,120))}}
+const safe=f=>{try{f()}catch(e){oops(e)}};
 function frame(now){
-  acc+=Math.min(0.1,(now-last)/1000);last=now;
-  netTick();
-  while(acc>=1/60){if(G)tickGame(G,1/60);inp.jp=false;inp.ip=false;acc-=1/60}
-  if(G&&G.mode==='demo'&&((G.over&&G.overT>1.2)||G.t>70))startDemo();
-  draw(now);hudTick();netSend(now);
-  if(!G||G.mode==='demo')drawPreview(now);
-  if(now-uiT>700){uiT=now;if(!G||G.mode==='demo')ui()}
   requestAnimationFrame(frame);
+  acc+=Math.min(0.1,(now-last)/1000);last=now;
+  safe(netTick);
+  safe(()=>{while(acc>=1/60){if(G)tickGame(G,1/60);inp.jp=false;inp.ip=false;acc-=1/60}});acc=Math.min(acc,1/60);
+  safe(()=>{if(G&&G.mode==='demo'&&((G.over&&G.overT>1.2)||G.t>70))startDemo()});
+  safe(()=>draw(now));safe(hudTick);safe(()=>netSend(now));
+  if(!G||G.mode==='demo')safe(()=>drawPreview(now));
+  if(now-uiT>700){uiT=now;if(!G||G.mode==='demo')safe(ui)}
 }
 requestAnimationFrame(frame);
 }
