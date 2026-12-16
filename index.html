@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kanca Koşusu</title>
 <meta name="claude:search" content="Kanca Koşusu, sekiz kişiye kadar oyuncunun kendi telefonundan katıldığı cyber mavi, neon görünümlü çok oyunculu bir koşu oyunu. Beş kapalı pistte koşucular alttan sağa koşar, kuleye tırmanır, üstten sola döner ve tekrar başa iner; zıplar, kayar, kancayla sallanır, roket, tuzak ve turbo kullanır. Kamera lideri izler, ekran dışında kalan elenir. Tam ekran, ses efektleri, koşu hızı ayarı ve karakter özelleştirme var. SpeedRunners tarzı bir platform yarışı; botlarla pratik modu da var.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kanca Koşusu"><meta name="theme-color" content="#030918"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -23,6 +24,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-off
 <body>
 <canvas id="cv"></canvas>
 <div id="toast"></div>
+<style>
+#ios{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,18,.75);touch-action:pan-y}
+#ios .card{margin:0;width:min(100%,420px);gap:10px}
+#ios h2{margin:0;font-size:22px;color:var(--cy)}
+#ios ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+#ios p{margin:0;font-size:14px;color:var(--mut)}
+</style>
+<div id="ios" role="dialog" aria-modal="true" aria-labelledby="iosT"><div class="card"><h2 id="iosT">iPhone'da tam ekran</h2><div id="iosB"></div><button class="cta" id="iosX">Tamam</button></div></div>
 
 <style>
 #hud{position:fixed;left:0;right:0;top:0;display:none;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));pointer-events:none;z-index:3}
@@ -45,21 +54,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-off
 .rg{display:grid;grid-template-columns:auto auto;gap:10px;align-items:end;justify-items:center;pointer-events:auto}
 .btn{width:72px;height:72px;border-radius:50%;border:2px solid var(--line);background:rgba(8,22,56,.88);font-weight:700;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 0 18px rgba(0,229,255,.18),inset 0 0 12px rgba(0,229,255,.12);touch-action:none;padding:0}
 .btn svg{width:26px;height:26px}
-.btn.mv{width:86px;height:86px;border-radius:22px}
-.btn.mv svg{width:38px;height:38px}
 .btn.big{width:96px;height:96px;background:var(--cy);color:#03122b;border-color:#bdf6ff;font-size:14px;box-shadow:0 0 26px rgba(0,229,255,.55)}
 .btn.hk{border-color:var(--mg);color:#ffd6fb;box-shadow:0 0 18px rgba(255,61,242,.3)}
 .btn.on{transform:scale(.92);filter:brightness(1.35)}
 .btn.off{opacity:.4}
 body.land .btn{opacity:.8}
-body.land .btn.mv{width:78px;height:78px}
-@media (max-height:420px){.btn{width:62px;height:62px}.btn.big{width:84px;height:84px}.btn.mv{width:72px;height:72px}}
+.joy{position:relative;width:min(46vw,280px);height:190px;pointer-events:auto;touch-action:none}
+.jb{position:absolute;left:18px;bottom:6px;width:136px;height:136px;margin:0;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,rgba(0,229,255,.12),rgba(8,22,56,.6) 70%);box-shadow:0 0 22px rgba(0,229,255,.2),inset 0 0 18px rgba(0,229,255,.15);transition:opacity .2s}
+.jb::before,.jb::after{content:"";position:absolute;top:50%;width:0;height:0;border:8px solid transparent;margin-top:-8px}
+.jb::before{left:8px;border-right-color:rgba(0,229,255,.55)}.jb::after{right:8px;border-left-color:rgba(0,229,255,.55)}
+.jk{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#bdf6ff,#00e5ff 60%,#0091b8);box-shadow:0 0 20px rgba(0,229,255,.7)}
+.joy.on .jb{opacity:1;border-color:var(--cy)}
+body.land .joy{opacity:.85}
+@media (max-height:420px){.joy{height:160px}.jb{width:118px;height:118px}.btn{width:62px;height:62px}.btn.big{width:84px;height:84px}}
 </style>
 <div id="pad">
-  <div class="grp">
-    <button class="btn mv" data-k="l" aria-label="Sola"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button class="btn mv" data-k="r" aria-label="Sağa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-  </div>
+  <div class="joy" id="joy" aria-label="Joystick: sağa sola it, aşağı çekince kayar"><div class="jb" id="jb"><div class="jk" id="jk"></div></div></div>
   <div class="rg">
     <button class="btn off" id="itb" data-k="it" aria-label="Eşya kullan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 10a2 2 0 1 1 2.5 1.9V13M12 16.5v.1" stroke-linecap="round"/></svg>Eşya</button>
     <button class="btn hk" data-k="hk" aria-label="Kanca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9a4 4 0 1 1-4-4"/><circle cx="12" cy="3" r="1.5"/></svg>Kanca</button>
@@ -147,7 +157,7 @@ details ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
         <div class="row"><button class="cta" id="start">Turu başlat</button><button class="cta ghost" id="prac">Botlarla pratik</button></div>
         <details><summary>Nasıl oynanır?</summary><ul>
           <li>Pist kapalı bir döngü: alttan sağa koş, sağdaki kuleye platformlardan zıplayarak tırman, üstten sola koş, soldaki boşluktan aşağı in.</li>
-          <li><b>◀ ▶</b> ile yön ver. <b>Zıpla</b>: çukur ve duvarları geç, duvara değerken tekrar basarak duvardan sek.</li>
+          <li>Soldaki <b>joystick</b> ile yön ver; aşağı çekersen kayarsın. <b>Zıpla</b>: çukur ve duvarları geç, duvara değerken tekrar basarak duvardan sek.</li>
           <li><b>Kay</b>: alçak tünellerin altından geç. Platformun üstünde dururken basarsan aşağı inersin.</li>
           <li><b>Kanca</b>: basılı tut, parlayan halkalı bloklara tutunup sallan, bırakınca fırla.</li>
           <li>Pembe elektrikli çukurlar seni çarpar ve yavaşlatır. Yeşil oklar hızlandırır.</li>
@@ -433,6 +443,7 @@ return{MAPS,VW,VH,W,H,SH,RUN,HM,Level,Body,step,useItem,stepFx,fxHits,stun,bot,r
   return{mount};
 })();
 </script>
+<script>window.KK_IOS_HTML="<ol><li>Bu sayfayı <b>Safari</b> ile aç (Instagram, WhatsApp gibi uygulamaların içindeki tarayıcıda değil).</li><li><b>Paylaş</b> düğmesine bas (kare ve yukarı ok; bazı sürümlerde ••• menüsünün içinde).</li><li><b>Ana Ekrana Ekle</b>yi seç, sonra <b>Ekle</b>ye bas.</li><li>Ana ekrandaki <b>Kanca Koşusu</b> ikonundan aç. Oyun adres çubuğu olmadan tam ekran açılır.</li></ol><p>Telefonu yan çevirmeyi unutma. Ad ve karakter ayarların ikonla açtığın oyunda ayrıca kaydedilir.</p>";</script>
 <script>
 {
 const C=Core,MAPS=C.MAPS;
@@ -492,13 +503,20 @@ for(const b of document.querySelectorAll('.snd'))b.onclick=()=>{muted=!muted;sto
 sndUI();
 
 /* ---------- fullscreen ---------- */
+const isIOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>!!(navigator.standalone||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches)));
+const IOS_HTML='<ol><li>Telefonu yan çevir: oyun tüm ekranı kaplar.</li><li>iPhone Safari oyunlarda tam ekrana izin vermiyor; adres çubuğunu tamamen gizlemek için oyunu kendi sitesinden Safari ile açıp <b>Paylaş</b> menüsünden <b>Ana Ekrana Ekle</b> yapman gerekir.</li></ol>';
+function iosSheet(){const b=$('iosB');b.innerHTML=window.KK_IOS_HTML||IOS_HTML;$('ios').style.display='flex'}
+$('iosX').onclick=()=>{$('ios').style.display='none'};
 function goFS(){
   const d=document.documentElement,fe=document.fullscreenElement||document.webkitFullscreenElement;
   if(fe){(document.exitFullscreen||document.webkitExitFullscreen||(()=>{})).call(document);return}
   const rq=d.requestFullscreen||d.webkitRequestFullscreen;
-  if(!rq){toast('Bu cihaz tam ekranı desteklemiyor. Oyun zaten tüm ekranı kaplıyor; telefonu yan çevir.');return}
-  try{const p=rq.call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>toast('Tam ekran bu görünümde engellendi. Sayfayı tarayıcıda ayrı açınca çalışır.'))}catch(e){toast('Tam ekran bu görünümde engellendi.')}
+  const iphone=isIOS&&!/iPad/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!rq||iphone){if(isIOS)iosSheet();else toast('Bu cihaz tam ekranı desteklemiyor. Telefonu yan çevir.');return}
+  try{const p=rq.call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{if(isIOS)iosSheet();else toast('Tam ekran bu görünümde engellendi. Sayfayı tarayıcıda ayrı açınca çalışır.')})}catch(e){if(isIOS)iosSheet();else toast('Tam ekran bu görünümde engellendi.')}
 }
+if(isStandalone())for(const b of document.querySelectorAll('.fs'))b.style.display='none';
 for(const b of document.querySelectorAll('.fs'))b.onclick=goFS;
 
 /* ---------- customizer ---------- */
@@ -516,7 +534,7 @@ function setLook(k,i){LOOK[k]=i;store('kk-look',JSON.stringify(LOOK));buildOpts(
 buildOpts();
 
 /* ---------- input ---------- */
-const inp={l:false,r:false,j:false,hk:false,sl:false,jp:false,ip:false};
+const inp={l:false,r:false,j:false,hk:false,sl:false,jp:false,ip:false,jl:false,jr:false,jsl:false};
 function press(k,d){if(k==='j'){if(d&&!inp.j)inp.jp=true;inp.j=d}else if(k==='it'){if(d)inp.ip=true}else inp[k]=d}
 for(const b of document.querySelectorAll('[data-k]')){
   const k=b.dataset.k;
@@ -525,10 +543,22 @@ for(const b of document.querySelectorAll('[data-k]')){
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
+{const joy=$('joy'),jb=$('jb'),jk=$('jk');let pid=null,cx=0,cy=0;const R=56;
+  const rest=()=>{jb.style.left='18px';jb.style.top='';jb.style.bottom='6px';jk.style.transform='';joy.classList.remove('on');inp.jl=inp.jr=inp.jsl=false};
+  joy.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null)return;pid=e.pointerId;try{joy.setPointerCapture(pid)}catch(_){}
+    const r=joy.getBoundingClientRect(),w=jb.offsetWidth;let x=e.clientX-r.left,y=e.clientY-r.top;x=Math.max(w/2,Math.min(r.width-w/2,x));y=Math.max(w/2,Math.min(r.height-w/2,y));
+    jb.style.left=(x-w/2)+'px';jb.style.top=(y-w/2)+'px';jb.style.bottom='auto';cx=r.left+x;cy=r.top+y;joy.classList.add('on');mv(e)});
+  const mv=e=>{if(e.pointerId!==pid)return;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
+    jk.style.transform='translate('+dx+'px,'+dy+'px)';const ax=dx/R,ay=dy/R;inp.jl=ax<-0.3;inp.jr=ax>0.3;inp.jsl=ay>0.7&&Math.abs(ax)<0.85};
+  joy.addEventListener('pointermove',mv);
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;rest()};
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);joy.addEventListener('lostpointercapture',end);
+  joy.addEventListener('contextmenu',e=>e.preventDefault());
+}
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'j',KeyW:'j',ArrowUp:'j',KeyE:'hk',KeyJ:'hk',ShiftLeft:'hk',KeyS:'sl',ArrowDown:'sl',KeyQ:'it',KeyK:'it'};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=KM[e.code];if(k&&G&&G.mode!=='demo'){e.preventDefault();if(!e.repeat)press(k,true)}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)press(k,false)});
-addEventListener('blur',()=>{inp.l=inp.r=inp.j=inp.hk=inp.sl=false});
+addEventListener('blur',()=>{inp.l=inp.r=inp.j=inp.hk=inp.sl=inp.jl=inp.jr=inp.jsl=false});
 
 /* ---------- layout ---------- */
 let land=false;
@@ -581,7 +611,7 @@ function tickGame(g,dt){
     const pos=k=>{const e=g.ents[k];if(!e)return null;const p=entPos(g,e);return p&&p.a?{x:p.x+C.W/2,y:p.y+p.h/2}:null};
     const targets=[];for(const k of g.keys){const p=entPos(g,g.ents[k]);if(p&&p.a)targets.push({key:k,prog:p.pg})}
     for(const k of g.keys){const e=g.ents[k];const b=e.body;if(!b||!b.alive)continue;
-      const i=e.bot?C.bot(L,b,e.mem):{l:inp.l,r:inp.r,j:inp.j,jp:inp.jp,hk:inp.hk,sl:inp.sl,ip:inp.ip};
+      const i=e.bot?C.bot(L,b,e.mem):{l:inp.l||inp.jl,r:inp.r||inp.jr,j:inp.j,jp:inp.jp,hk:inp.hk,sl:inp.sl||inp.jsl,ip:inp.ip};
       C.step(L,b,i,dt,(ev,bb)=>onEv(g,ev,bb));
       if(i.ip&&b.item){const it=b.item;C.useItem(b,g.fx,targets,k+'.'+(g.fxN++));if(it===3)puff(g,b.x,b.y+1,'#00e5ff',10,6);if(b===g.me)sfx(['','rocket','mine','turbo'][it])}
     }
