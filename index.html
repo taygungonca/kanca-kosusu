@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kanca Koşusu</title>
+<meta name="claude:search" content="Kanca Koşusu, sekiz kişiye kadar oyuncunun kendi telefonundan katıldığı cyber mavi, neon görünümlü çok oyunculu bir koşu oyunu. Beş kapalı pistte koşucular alttan sağa koşar, kuleye tırmanır, üstten sola döner ve tekrar başa iner; zıplar, kayar, kancayla sallanır, roket, tuzak ve turbo kullanır. Kamera lideri izler, ekran dışında kalan elenir. Tam ekran, ses efektleri, koşu hızı ayarı ve karakter özelleştirme var. SpeedRunners tarzı bir platform yarışı; botlarla pratik modu da var.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050b1f;--panel:rgba(8,20,50,.94);--cy:#00e5ff;--bl:#2979ff;--mg:#ff3df2;--ink:#e6f4ff;--mut:#8fb3e8;--line:rgba(0,229,255,.32)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font:500 16px/1.4 "Chakra Petch",system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block;background:#030918}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.ib{border:1px solid var(--line);width:38px;height:38px;border-radius:8px;background:rgba(5,14,38,.82);display:grid;place-items:center;flex:none;padding:0}
+.ib svg{width:20px;height:20px}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px;z-index:9;display:none;max-width:90vw;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="toast"></div>
+
+<style>
+#hud{position:fixed;left:0;right:0;top:0;display:none;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));pointer-events:none;z-index:3}
+#hud>*{pointer-events:auto}
+.chip{background:rgba(5,14,38,.82);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#map{color:var(--cy)}
+.sp{flex:1}
+@media (max-width:520px){.chip{font-size:12px;padding:4px 7px}#map{max-width:34vw}}
+</style>
+<div id="hud">
+  <button class="ib" id="exit" aria-label="Lobiye dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <span class="chip" id="alive">Kalan 1/1</span><span class="chip" id="map">Harita</span><span class="sp"></span><span class="chip" id="item">Eşya yok</span>
+  <button class="ib snd" aria-label="Sesi aç/kapat"></button>
+  <button class="ib fs" aria-label="Tam ekran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<style>
+#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:12px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none;z-index:3}
+.grp{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+.rg{display:grid;grid-template-columns:auto auto;gap:10px;align-items:end;justify-items:center;pointer-events:auto}
+.btn{width:72px;height:72px;border-radius:50%;border:2px solid var(--line);background:rgba(8,22,56,.88);font-weight:700;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 0 18px rgba(0,229,255,.18),inset 0 0 12px rgba(0,229,255,.12);touch-action:none;padding:0}
+.btn svg{width:26px;height:26px}
+.btn.mv{width:86px;height:86px;border-radius:22px}
+.btn.mv svg{width:38px;height:38px}
+.btn.big{width:96px;height:96px;background:var(--cy);color:#03122b;border-color:#bdf6ff;font-size:14px;box-shadow:0 0 26px rgba(0,229,255,.55)}
+.btn.hk{border-color:var(--mg);color:#ffd6fb;box-shadow:0 0 18px rgba(255,61,242,.3)}
+.btn.on{transform:scale(.92);filter:brightness(1.35)}
+.btn.off{opacity:.4}
+body.land .btn{opacity:.8}
+body.land .btn.mv{width:78px;height:78px}
+@media (max-height:420px){.btn{width:62px;height:62px}.btn.big{width:84px;height:84px}.btn.mv{width:72px;height:72px}}
+</style>
+<div id="pad">
+  <div class="grp">
+    <button class="btn mv" data-k="l" aria-label="Sola"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="btn mv" data-k="r" aria-label="Sağa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="rg">
+    <button class="btn off" id="itb" data-k="it" aria-label="Eşya kullan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 10a2 2 0 1 1 2.5 1.9V13M12 16.5v.1" stroke-linecap="round"/></svg>Eşya</button>
+    <button class="btn hk" data-k="hk" aria-label="Kanca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9a4 4 0 1 1-4-4"/><circle cx="12" cy="3" r="1.5"/></svg>Kanca</button>
+    <button class="btn" data-k="sl" aria-label="Kay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>Kay</button>
+    <button class="btn big" data-k="j" aria-label="Zıpla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Zıpla</button>
+  </div>
+</div>
+
+<style>
+#res{position:fixed;left:50%;top:18%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;box-shadow:0 0 40px rgba(0,229,255,.25);z-index:4;width:min(92vw,380px);text-align:center}
+#rt{font-weight:700;font-size:26px;line-height:1.1;margin:0;color:var(--cy)}
+#rs{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:4px}
+#rs li{display:flex;align-items:center;gap:8px;font-weight:600}
+#rs li b{margin-left:auto;color:var(--cy)}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+#rn{font-size:14px;color:var(--mut);margin:0}
+#rb{display:flex;gap:8px}
+</style>
+<div id="res"><p id="rt"></p><ul id="rs"></ul><p id="rn"></p><div id="rb"><button class="cta" id="again">Sonraki harita</button><button class="cta ghost" id="tolob">Lobi</button></div></div>
+
+<style>
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));z-index:5;touch-action:pan-y;overflow:auto;background:linear-gradient(rgba(3,9,24,.25),rgba(3,9,24,.55))}
+.card{margin:auto 0;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(100%,880px);box-shadow:0 0 50px rgba(0,229,255,.16);display:grid;gap:14px;user-select:text}
+.top{display:flex;align-items:center;gap:8px}
+.top .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+h1{margin:0;font-weight:700;font-size:36px;line-height:1.05;letter-spacing:.02em}
+h1 span{color:var(--cy);text-shadow:0 0 18px rgba(0,229,255,.6)}
+.sub{margin:4px 0 0;color:var(--mut);font-size:15px}
+.two{display:grid;gap:16px}
+@media(min-width:720px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.col{display:grid;gap:12px;align-content:start}
+.lab{font-weight:600;font-size:13px;color:var(--mut);margin:0 0 5px}
+input{width:100%;font:500 16px "Chakra Petch",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#06112c}
+.char{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}
+#pv{width:110px;height:140px;border-radius:12px;background:radial-gradient(circle at 50% 70%,rgba(0,229,255,.25),transparent 65%),#06112c;border:1px solid var(--line)}
+.opts{display:grid;gap:8px}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0}
+.sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 10px currentColor}
+.seg{display:flex;flex-wrap:wrap;gap:5px}
+.seg button{border:1px solid var(--line);background:#06112c;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:600;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--cy);color:#03122b;border-color:var(--cy)}
+#maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#maps button{text-align:left;border:1px solid var(--line);background:#06112c;border-radius:10px;padding:8px 10px;display:grid;gap:1px}
+#maps button b{font-size:14px}#maps button span{font-size:12px;color:var(--mut)}
+#maps button[aria-pressed=true]{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0 0 14px rgba(0,229,255,.35)}
+#maps button[aria-pressed=true] b{color:var(--cy)}
+#net{font-size:14px;margin:0;padding:8px 10px;border-radius:10px;background:rgba(41,121,255,.14);border:1px solid rgba(41,121,255,.35);color:#cfe3ff}
+#plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#plist li{display:flex;align-items:center;gap:6px;background:#06112c;border:1px solid rgba(0,229,255,.15);border-radius:8px;padding:6px 8px;font-weight:600;font-size:14px;overflow:hidden}
+#plist li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plist li em{font-style:normal;font-weight:500;color:var(--mut);font-size:12px;margin-left:auto;flex:none}
+.cta{border:0;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px;background:var(--cy);color:#03122b;box-shadow:0 0 22px rgba(0,229,255,.4);min-height:48px}
+.cta.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.cta[disabled]{opacity:.45}
+.row{display:flex;gap:8px}.row .cta{flex:1}
+details{font-size:14px;color:#c4d8f5}
+summary{font-weight:600;cursor:pointer;padding:4px 0;color:var(--cy)}
+details ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
+.small{font-size:12px;color:var(--mut);margin:0}
+@media (max-height:500px){h1{font-size:28px}.sub{display:none}}
+</style>
+<div id="lobby">
+  <div class="card">
+    <div class="top"><div><h1>KANCA <span>KOŞUSU</span></h1><p class="sub">8 kişilik neon pist yarışı. Kamera lideri izler, ekranın dışında kalan elenir. Son kalan turu alır, 3 turu alan şampiyon olur.</p></div>
+      <div class="acts"><button class="ib snd" aria-label="Sesi aç/kapat"></button><button class="ib fs" aria-label="Tam ekran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+    <div class="two">
+      <div class="col">
+        <div><p class="lab">Adın</p><input id="nm" maxlength="12" autocomplete="off" enterkeyhint="done" aria-label="Adın"></div>
+        <div><p class="lab">Karakterin</p>
+          <div class="char"><canvas id="pv" width="220" height="280" aria-label="Karakter önizlemesi"></canvas>
+            <div class="opts">
+              <div class="sw" id="o0" aria-label="Renk"></div>
+              <div><p class="lab">Vizör</p><div class="seg" id="o1"></div></div>
+              <div><p class="lab">Başlık</p><div class="seg" id="o2"></div></div>
+              <div><p class="lab">Sırt</p><div class="seg" id="o3"></div></div>
+            </div></div></div>
+      </div>
+      <div class="col">
+        <div id="netbox" style="display:none"></div>
+        <div><p class="lab" id="mlab">Başlangıç haritası · turlar haritalar arasında döner</p><div id="maps"></div></div>
+        <div><p class="lab" id="slab">Koşu hızı</p><div class="seg" id="spd"></div></div>
+        <p id="net">Bağlanıyor…</p>
+        <ul id="plist"></ul>
+        <div class="row"><button class="cta" id="start">Turu başlat</button><button class="cta ghost" id="prac">Botlarla pratik</button></div>
+        <details><summary>Nasıl oynanır?</summary><ul>
+          <li>Pist kapalı bir döngü: alttan sağa koş, sağdaki kuleye platformlardan zıplayarak tırman, üstten sola koş, soldaki boşluktan aşağı in.</li>
+          <li><b>◀ ▶</b> ile yön ver. <b>Zıpla</b>: çukur ve duvarları geç, duvara değerken tekrar basarak duvardan sek.</li>
+          <li><b>Kay</b>: alçak tünellerin altından geç. Platformun üstünde dururken basarsan aşağı inersin.</li>
+          <li><b>Kanca</b>: basılı tut, parlayan halkalı bloklara tutunup sallan, bırakınca fırla.</li>
+          <li>Pembe elektrikli çukurlar seni çarpar ve yavaşlatır. Yeşil oklar hızlandırır.</li>
+          <li><b>?</b> kutuları: Roket öndekine kilitlenir, Tuzak arkadakileri sersemletir, Turbo hızlandırır.</li>
+          <li>Kamera lideri izler ve zamanla daralır. Ekrandan düşen elenir.</li>
+          <li>Klavye: A/D veya oklar yön, Boşluk zıpla, E kanca, S kay, Q eşya.</li>
+        </ul></details>
+        <p class="small">Oda kur, 5 harfli kodu arkadaşlarına gönder; onlar bu sayfayı açıp kodla katılsın. Hesap gerekmez. En iyi deneyim için telefonu yan çevir.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var Core=(function(){
+const VW=32,VH=18,W=0.7,H=1.5,SH=0.7,G=42,JV=16.6,WJV=14.5,RUN=9.5,BOOST=15,ACC=40,AIRACC=24,FRIC=38,MAXV=19,HM=44;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// tiles: 1 solid, 2 hook (solid), 3 electric floor (solid, zaps), 4 one-way platform
+const MAPS=[
+ {n:'Neon Çatılar',d:'Dengeli, her şeyden biraz',ice:0,w:110,seed:11,mix:{pit:3,hook:2,block:2,wall:1,tunnel:1.5,pad:1.5,box:2},pal:{edge:'#00e5ff',blk:'#0c2350',blk2:'#0e295c',hook:'#00e5ff',sky1:'#030918',sky2:'#0a2257',city:'#0b1d48',win:'#00e5ff'}},
+ {n:'Veri Merkezi',d:'Alçak tüneller, kaymayı unutma',ice:0,w:118,seed:23,mix:{pit:2,hook:1,block:2,wall:1,tunnel:4,pad:1,box:2},pal:{edge:'#4d7cff',blk:'#0d1a3a',blk2:'#101f45',hook:'#7df9ff',sky1:'#02060f',sky2:'#0b1840',city:'#0a1636',win:'#4d7cff'}},
+ {n:'Buz Hattı',d:'Zemin kaygan, fren tutmaz',ice:1,w:120,seed:37,mix:{pit:3,hook:1.5,block:1.5,wall:0.5,tunnel:1,pad:3,box:2},pal:{edge:'#bdf6ff',blk:'#0b3358',blk2:'#0e3b66',hook:'#bdf6ff',sky1:'#04122a',sky2:'#1a4f86',city:'#123a66',win:'#bdf6ff'}},
+ {n:'Gece Limanı',d:'Kanca ustalarına göre',ice:0,w:128,seed:41,mix:{pit:1.5,hook:4,block:1,wall:1,tunnel:1,pad:1.5,box:2},pal:{edge:'#ff3df2',blk:'#101c4a',blk2:'#132257',hook:'#00e5ff',sky1:'#05061a',sky2:'#1c1660',city:'#121a4d',win:'#ff3df2'}},
+ {n:'Kuantum Tüneli',d:'En zor parkur',ice:0,w:136,seed:59,mix:{pit:3,hook:3,block:2,wall:2.5,tunnel:3,pad:1,box:2},pal:{edge:'#8a7dff',blk:'#120f3d',blk2:'#161349',hook:'#00ffc8',sky1:'#04030f',sky2:'#1b1450',city:'#130f3d',win:'#8a7dff'}}
+];
+function Level(mi,spd){
+  this.spd=spd>0?spd:1;
+  mi=((mi|0)%MAPS.length+MAPS.length)%MAPS.length;
+  const m=MAPS[mi],Wm=m.w,r=rng(m.seed);
+  this.mi=mi;this.m=m;this.W=Wm;this.H=HM;this.t8=new Uint8Array(Wm*HM);this.pads=new Map();this.boxes=[];
+  const set=(c,rw,v)=>{if(c>=0&&c<Wm&&rw>=0&&rw<HM)this.t8[rw*Wm+c]=v};
+  const rect=(c0,r0,c1,r1,v)=>{for(let y=r0;y<=r1;y++)for(let x=c0;x<=c1;x++)set(x,y,v)};
+  rect(0,0,Wm-1,HM-1,1);
+  // corridors: top rows 1..9 (floor = row 10), bottom rows 32..40 (floor = row 41)
+  rect(1,1,Wm-2,9,0);rect(1,32,Wm-2,40,0);
+  rect(1,1,9,40,0);rect(Wm-11,1,Wm-2,40,0);
+  // right shaft one-way ladder
+  for(let y=38;y>=11;y-=3){rect(Wm-10,y,Wm-3,y,4)}
+  for(const y of [33,24,15])set(Wm-1,y,2);
+  for(const y of [28,19])set(Wm-11,y,2);
+  // left shaft: a few hook studs for style
+  for(const y of [18,28])set(0,y,2);
+  const self=this;
+  function corridor(F,Cc,x0,x1,dir){
+    // F = floor surface row, Cc = ceiling solid row; build obstacles along x0..x1 in run direction
+    const kinds=Object.keys(m.mix);let tot=0;for(const k of kinds)tot+=m.mix[k];
+    const L=x1-x0;let p=10;
+    const X=q=>dir>0?x0+q:x1-q; // map progress q to column
+    while(p<L-12){
+      let rr=r()*tot,k='pit';for(const kk of kinds){rr-=m.mix[kk];if(rr<=0){k=kk;break}}
+      let n=0;
+      if(k==='pit'){n=3+Math.floor(r()*3);for(let i=0;i<n;i++){const c=X(p+i);set(c,F,0);set(c,F+1,0);set(c,F+2,3)}}
+      else if(k==='hook'){n=8+Math.floor(r()*3);const hr=F-7;for(let i=0;i<n;i++){const c=X(p+i);set(c,F,0);set(c,F+1,0);set(c,F+2,3)}
+        for(let i=-2;i<n+2;i++)set(X(p+i),hr,2);}
+      else if(k==='block'){n=3+Math.floor(r()*4);const hh=1+Math.floor(r()*2);for(let i=0;i<n;i++)for(let y=F-hh;y<F;y++)set(X(p+i),y,1)}
+      else if(k==='wall'){n=1+Math.floor(r()*2);for(let i=0;i<n;i++)for(let y=F-3;y<F;y++)set(X(p+i),y,1)}
+      else if(k==='tunnel'){n=5+Math.floor(r()*4);for(let i=0;i<n;i++)for(let y=Cc+1;y<=F-2;y++)set(X(p+i),y,1)}
+      else if(k==='pad'){n=2;self.pads.set(F*Wm+X(p),dir)}
+      else if(k==='box'){n=2;self.boxes.push({id:self.boxes.length,x:X(p)+0.5,y:F-2.3})}
+      p+=n+(k==='hook'?7:4)+Math.floor(r()*4);
+    }
+  }
+  corridor(41,31,11,Wm-13,1);
+  corridor(10,0,11,Wm-13,-1);
+  // track loop (corridor centre lines)
+  this.wp=[[5,39.5],[Wm-6,39.5],[Wm-6,8.5],[5,8.5]];
+  this.seg=[];let s=0;for(let i=0;i<4;i++){const a=this.wp[i],b=this.wp[(i+1)%4],len=Math.hypot(b[0]-a[0],b[1]-a[1]);this.seg.push({a,b,s,len});s+=len}
+  this.T=s;
+  this.spawn=[13,41-H];
+}
+Level.prototype.t=function(c,r){if(c<0||r<0||c>=this.W||r>=this.H)return 1;return this.t8[r*this.W+c]};
+Level.prototype.solid=function(c,r){const t=this.t(c,r);return t>0&&t!==4};
+Level.prototype.pad=function(c,r){return this.pads.get(r*this.W+c)};
+Level.prototype.at=function(sv){sv=((sv%this.T)+this.T)%this.T;for(const g of this.seg)if(sv<=g.s+g.len){const u=(sv-g.s)/g.len;return{x:g.a[0]+(g.b[0]-g.a[0])*u,y:g.a[1]+(g.b[1]-g.a[1])*u,tx:(g.b[0]-g.a[0])/g.len,ty:(g.b[1]-g.a[1])/g.len}}return{x:this.wp[0][0],y:this.wp[0][1],tx:1,ty:0}};
+// progress along loop, unwrapped near prev
+Level.prototype.prog=function(x,y,prev){
+  let best=prev,bd=1e9;
+  for(const g of this.seg){const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1];let u=((x-g.a[0])*dx+(y-g.a[1])*dy)/(g.len*g.len);u=Math.max(0,Math.min(1,u));
+    const px=g.a[0]+dx*u,py=g.a[1]+dy*u,d=Math.hypot(x-px,y-py);let sv=g.s+u*g.len;
+    sv+=Math.round((prev-sv)/this.T)*this.T;const jump=Math.abs(sv-prev);const sc=d+(jump>12?jump:0);
+    if(sc<bd){bd=sc;best=sv}}
+  return best;
+};
+
+function Body(key,x,y){return{key,x,y,w:W,h:H,vx:0,vy:0,f:1,ground:false,gt:0,wall:0,ws:0,slide:false,hook:null,hookCd:0,stun:0,alive:true,item:0,boostT:0,coyote:0,jb:0,drop:0,taken:{},hits:{},ph:0,turbo:0,clk:0,prog:0}}
+
+function moveX(L,b,dx){
+  b.x+=dx;const t=Math.floor(b.y+0.01),bo=Math.floor(b.y+b.h-0.01);
+  if(dx>0){const c=Math.floor(b.x+b.w);for(let r=t;r<=bo;r++)if(L.solid(c,r)){b.x=c-b.w-0.0001;b.vx=Math.min(b.vx,0);b.wall=0.12;b.ws=1;return}}
+  else if(dx<0){const c=Math.floor(b.x);for(let r=t;r<=bo;r++)if(L.solid(c,r)){b.x=c+1.0001;b.vx=Math.max(b.vx,0);b.wall=0.12;b.ws=-1;return}}
+}
+function moveY(L,b,dy){
+  const pb=b.y+b.h;b.y+=dy;const l=Math.floor(b.x+0.01),ri=Math.floor(b.x+b.w-0.01);
+  if(dy>0){const r=Math.floor(b.y+b.h);for(let c=l;c<=ri;c++){const t=L.t(c,r);if((t&&t!==4)||(t===4&&b.drop<=0&&pb<=r+0.02)){b.y=r-b.h;b.vy=0;b.ground=true;b.gt=t;return}}}
+  else if(dy<0){const r=Math.floor(b.y);for(let c=l;c<=ri;c++)if(L.solid(c,r)){b.y=r+1.0001;b.vy=Math.max(0,b.vy);return}}
+}
+function headroom(L,b){const y=b.y-(H-SH),t=Math.floor(y+0.01),bo=Math.floor(b.y-0.01),l=Math.floor(b.x+0.01),ri=Math.floor(b.x+b.w-0.01);for(let r=t;r<=bo;r++)for(let c=l;c<=ri;c++)if(L.solid(c,r))return false;return true}
+function tryHook(L,b){
+  const cx=b.x+b.w/2,cy=b.y+b.h/2;let best=null,bs=1e9;
+  for(let c=Math.floor(cx)-9;c<=Math.floor(cx)+9;c++)for(let r=Math.floor(cy)-10;r<Math.floor(b.y);r++){
+    if(L.t(c,r)!==2)continue;const ax=c+0.5,ay=r+0.5,dx=ax-cx,dy=ay-cy,dd=Math.hypot(dx,dy);
+    if(dy>-1.5||dd>9.5||dx*b.f<-1.2)continue;const s=Math.abs(dx-b.f*3)*0.6+Math.abs(dd-6)*0.3;if(s<bs){bs=s;best={ax,ay,L:dd}}
+  }
+  if(best){b.hook=best;b.vx+=1.5*b.f;if(b.slide){b.slide=false;b.y-=H-SH;b.h=H}}
+  return!!best;
+}
+const appr=(v,t,a)=>v<t?Math.min(t,v+a):Math.max(t,v-a);
+// inp: {l,r,j,jp,hk,sl,ip}
+function step(L,b,inp,dt,ev){
+  if(!b.alive)return;
+  if(b.stun>0){b.stun-=dt;inp={}}
+  if(inp.jp)b.jb=0.13;
+  b.jb-=dt;b.ja=(b.ja||0)+dt;b.coyote-=dt;b.wall-=dt;b.hookCd-=dt;b.boostT-=dt;b.turbo-=dt;b.drop-=dt;b.clk+=dt;
+  const wasG=b.ground,ice=L.m.ice?0.35:1,dir=(inp.r?1:0)-(inp.l?1:0);
+  if(dir)b.f=dir;
+  if(inp.sl&&b.ground&&b.gt===4&&!dir&&Math.abs(b.vx)<1){b.drop=0.25;b.ground=false}
+  if(inp.sl&&b.ground&&!b.hook&&!b.slide){b.slide=true;b.y+=H-SH;b.h=SH;if(Math.abs(b.vx)>3)b.vx+=Math.sign(b.vx)*1.5}
+  if(b.slide&&!(inp.sl&&b.ground)&&headroom(L,b)){b.slide=false;b.y-=H-SH;b.h=H}
+  if(inp.hk&&!b.hook&&b.hookCd<=0){if(tryHook(L,b))ev&&ev('hook',b)}
+  if(b.hook&&!inp.hk){b.hook=null;b.hookCd=0.2;b.vx+=b.f}
+  const top=((b.boostT>0||b.turbo>0)?BOOST:RUN)*L.spd;
+  if(b.hook){b.vx+=dir*7*dt}
+  else if(b.ground){
+    if(b.slide){if(dir&&b.vx*dir<4.5)b.vx=appr(b.vx,dir*4.5,ACC*dt);else b.vx=appr(b.vx,0,(Math.abs(b.vx)>top?3:2.5)*ice*dt)}
+    else if(dir){const tg=dir*top;if(Math.sign(b.vx)===dir&&Math.abs(b.vx)>top)b.vx=appr(b.vx,tg,5*ice*dt);else b.vx=appr(b.vx,tg,(Math.sign(b.vx)===-dir?ACC*1.6:ACC)*ice*dt)}
+    else b.vx=appr(b.vx,0,FRIC*ice*dt);
+  }else if(dir){const tg=dir*top;if(!(Math.sign(b.vx)===dir&&Math.abs(b.vx)>top))b.vx=appr(b.vx,tg,AIRACC*dt);else b.vx=appr(b.vx,tg,1*dt)}
+  if(b.jb>0){
+    if(b.ground||b.coyote>0){b.vy=-JV;b.ja=0;b.ground=false;b.coyote=0;b.jb=0;if(b.slide&&headroom(L,b)){b.slide=false;b.y-=H-SH;b.h=H}ev&&ev('jump',b)}
+    else if(b.hook){b.hook=null;b.hookCd=0.25;b.vy=Math.min(b.vy,-9);b.jb=0;ev&&ev('jump',b)}
+    else if(b.wall>0){b.vy=-WJV;b.ja=0;b.vx=-b.ws*7.5;b.f=-b.ws;b.jb=0;b.wall=0;ev&&ev('jump',b)}
+  }
+  if(!inp.j&&b.vy<-5&&!b.hook&&b.ja>0.12)b.vy+=45*dt;
+  b.vy=Math.min(22,b.vy+G*dt);
+  b.vx=Math.max(-MAXV*L.spd,Math.min(MAXV*L.spd,b.vx));
+  b.ground=false;b.gt=0;
+  moveX(L,b,b.vx*dt);moveY(L,b,b.vy*dt);
+  if(b.hook){
+    const h=b.hook;h.L=Math.max(3.2,h.L-5.5*dt);
+    const cx=b.x+b.w/2,cy=b.y+b.h/2,dx=cx-h.ax,dy=cy-h.ay,d=Math.hypot(dx,dy);
+    if(d>h.L){const nx=dx/d,ny=dy/d;moveX(L,b,h.ax+nx*h.L-cx);moveY(L,b,h.ay+ny*h.L-cy);
+      const vr=b.vx*nx+b.vy*ny;if(vr>0){b.vx-=vr*nx;b.vy-=vr*ny}}
+  }
+  if(wasG&&!b.ground&&b.vy>=0)b.coyote=0.1;
+  if(b.ground&&b.gt===3){b.vy=-19;b.ground=false;b.stun=0.35;b.vx*=0.5;b.hook=null;ev&&ev('zap',b)}
+  if(b.ground){const c=Math.floor(b.x+b.w/2),rr=Math.round(b.y+b.h),pd=L.pad(c,rr);if(pd){if(b.boostT<0.5)ev&&ev('boost',b);b.boostT=1.1;b.vx=pd*Math.max(Math.abs(b.vx),BOOST*L.spd);b.f=pd}}
+  if(!b.item)for(const x of L.boxes){if(b.taken[x.id]!=null&&b.clk-b.taken[x.id]<6)continue;if(Math.abs(x.x-(b.x+b.w/2))<0.9&&Math.abs(x.y-(b.y+b.h/2))<1.2){b.taken[x.id]=b.clk;b.item=1+Math.floor(Math.random()*3);ev&&ev('box',b)}}
+  b.ph+=Math.abs(b.vx)*dt*(b.ground?1.2:0.3);
+  b.prog=L.prog(b.x+b.w/2,b.y+b.h/2,b.prog);
+  if(b.y>HM+2||b.x<-2||b.x>L.W+2){b.x=L.spawn[0];b.y=L.spawn[1];b.vx=b.vy=0}
+}
+// fx: rocket k=1, mine k=2 ; turbo item=3 instant. targets: [{key,prog}]
+function useItem(b,fx,targets,id){
+  const it=b.item;if(!it)return null;b.item=0;
+  if(it===3){b.turbo=1.6;b.vx=b.f*Math.max(Math.abs(b.vx),BOOST+1);return null}
+  if(it===1){let tg=null,bd=1e9;for(const t of targets){if(t.key===b.key)continue;const d=t.prog-b.prog;if(d>0&&d<bd){bd=d;tg=t.key}}
+    if(!tg)for(const t of targets){if(t.key===b.key)continue;const d=Math.abs(t.prog-b.prog);if(d<bd){bd=d;tg=t.key}}
+    const f={i:id,k:1,x:b.x+b.w/2,y:b.y+0.5,vx:17*b.f,vy:0,t:3.2,own:b.key,tg};fx.push(f);return f}
+  if(it===2){const f={i:id,k:2,x:b.x+b.w/2,y:b.y+b.h-0.35,vx:0,vy:0,t:14,arm:0.5,own:b.key};fx.push(f);return f}
+}
+function stepFx(fx,dt,pos){
+  for(let n=fx.length-1;n>=0;n--){const f=fx[n];f.t-=dt;if(f.t<=0){fx.splice(n,1);continue}
+    if(f.k===1){const t=f.tg!=null&&pos(f.tg);if(t){const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy)||1,sp=17;f.vx+=(dx/d*sp-f.vx)*Math.min(1,4*dt);f.vy+=(dy/d*sp-f.vy)*Math.min(1,4*dt)}
+      f.x+=f.vx*dt;f.y+=f.vy*dt}
+    else if(f.arm>0)f.arm-=dt;}
+}
+function fxHits(f,b){if(f.own===b.key||!b.alive||b.hits[f.i])return false;if(f.k===2&&f.arm>0)return false;
+  const cx=b.x+b.w/2,cy=b.y+b.h/2;return Math.abs(f.x-cx)<(f.k===1?0.9:0.7)&&Math.abs(f.y-cy)<(f.k===1?1.1:b.h/2+0.2)}
+function stun(b){b.stun=0.95;b.vx=0;b.hook=null}
+
+// bot brain: follows the loop
+function bot(L,b,mem){
+  const inp={l:false,r:false,j:false,jp:false,hk:false,sl:false,ip:false};
+  const cx=b.x+b.w/2,cy=b.y+b.h/2,fr=Math.floor(b.y+b.h+0.05);
+  mem.cd=(mem.cd||0)-1/60;mem.jt=(mem.jt||0)-1/60;
+  const tp=L.at(b.prog+5);let dx=tp.x-cx,dy=tp.y-cy;
+  const vertical=Math.abs(tp.ty)>0.7;
+  let dir=0;
+  if(vertical){const sh=L.at(b.prog);dir=Math.abs(sh.x-cx)>1.2?Math.sign(sh.x-cx):0;if(tp.ty>0)dir=Math.sign(sh.x-cx)||0}
+  else dir=Math.sign(tp.tx);
+  if(dir>0)inp.r=true;else if(dir<0)inp.l=true;
+  const f=dir||b.f;
+  const groundAt=c=>{for(let r=fr;r<Math.min(L.H,fr+4);r++){const t=L.t(c,r);if(t===3)return -1;if(t)return r}return -1};
+  const J=t=>{if(Math.random()<(mem.err||0))return;if(mem.cd<=0){inp.jp=true;mem.jt=t;mem.cd=0.28}};
+  if(b.ground){
+    const ah=Math.floor(cx+f*(0.6+Math.abs(b.vx)*0.04));
+    const g0=groundAt(ah),wallAhead=L.solid(ah,fr-1)||L.solid(ah,Math.floor(b.y+0.3));
+    const tunnel=(!b.slide&&L.solid(ah+f,fr-2)&&!L.solid(ah+f,fr-1))||(b.slide&&(!headroom(L,b)||L.solid(ah,fr-2)));
+    if((vertical&&tp.ty<0&&Math.abs(L.at(b.prog).x-cx)<3)||(!vertical&&dy<-3))J(0.35);
+    else if(tunnel)inp.sl=true;
+    else if(g0<0&&!(vertical&&tp.ty>0)){let n=0;while(n<12&&groundAt(ah+f*n)<0)n++;J(n<=3?0.08:0.3)}
+    else if(wallAhead)J(0.35);
+  }else{
+    let below=false;for(let r=fr;r<Math.min(L.H,fr+5);r++){const t=L.t(Math.floor(cx),r);if(t&&t!==3)below=true}
+    if(b.hook){mem.ht=(mem.ht||0)+1/60;const past=(cx-b.hook.ax)*f>0.8;inp.hk=!((past&&(b.vy<0||b.hook.L<3.5))||mem.ht>2.5);if(!inp.hk)mem.ht=0}
+    else if(!below&&!vertical&&b.vy>-3&&b.hookCd<=0)inp.hk=true;
+    if(b.wall>0&&!vertical){const wc=Math.floor(cx+f*0.7);let open=false;for(let r=Math.floor(b.y+b.h-0.2);r<Math.floor(b.y+b.h)+6;r++)if(!L.solid(wc,r)&&!L.solid(wc,r+1)===false&&!L.solid(wc,r)){open=true;break}if(!open)J(0.3);else if(b.vy<0)mem.jt=0}
+  }
+  if(mem.jt>0)inp.j=true;
+  if(b.item){mem.it=(mem.it||0)+1/60;if(mem.it>1.2+Math.random()*3){inp.ip=true;mem.it=0}}
+  return inp;
+}
+return{MAPS,VW,VH,W,H,SH,RUN,HM,Level,Body,step,useItem,stepFx,fxHits,stun,bot,rng,tryHook,headroom};
+})();
+
+
+</script>
+<script>(()=>{function e(e,t,n,r){Object.defineProperty(e,t,{get:n,set:r,enumerable:!0,configurable:!0})}function t(e){return e&&e.__esModule?e.default:e}class n{constructor(){this.chunkedMTU=16300,this._dataCount=1,this.chunk=e=>{let t=[],n=e.byteLength,r=Math.ceil(n/this.chunkedMTU),i=0,o=0;for(;o<n;){let s=Math.min(n,o+this.chunkedMTU),a=e.slice(o,s),c={__peerData:this._dataCount,n:i,data:a,total:r};t.push(c),o=s,i++}return this._dataCount++,t}}}class r{append_buffer(e){this.flush(),this._parts.push(e)}append(e){this._pieces.push(e)}flush(){if(this._pieces.length>0){let e=new Uint8Array(this._pieces);this._parts.push(e),this._pieces=[]}}toArrayBuffer(){let e=[];for(let t of this._parts)e.push(t);return function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e){let e=new Uint8Array(t.buffer,t.byteOffset,t.byteLength);n.set(e,r),r+=t.byteLength}return n}(e).buffer}constructor(){this.encoder=new TextEncoder,this._pieces=[],this._parts=[]}}function i(e){return new s(e).unpack()}function o(e){let t=new a,n=t.pack(e);return n instanceof Promise?n.then(()=>t.getBuffer()):t.getBuffer()}class s{unpack(){let e;let t=this.unpack_uint8();if(t<128)return t;if((224^t)<32)return(224^t)-32;if((e=160^t)<=15)return this.unpack_raw(e);if((e=176^t)<=15)return this.unpack_string(e);if((e=144^t)<=15)return this.unpack_array(e);if((e=128^t)<=15)return this.unpack_map(e);switch(t){case 192:return null;case 193:case 212:case 213:case 214:case 215:return;case 194:return!1;case 195:return!0;case 202:return this.unpack_float();case 203:return this.unpack_double();case 204:return this.unpack_uint8();case 205:return this.unpack_uint16();case 206:return this.unpack_uint32();case 207:return this.unpack_uint64();case 208:return this.unpack_int8();case 209:return this.unpack_int16();case 210:return this.unpack_int32();case 211:return this.unpack_int64();case 216:return e=this.unpack_uint16(),this.unpack_string(e);case 217:return e=this.unpack_uint32(),this.unpack_string(e);case 218:return e=this.unpack_uint16(),this.unpack_raw(e);case 219:return e=this.unpack_uint32(),this.unpack_raw(e);case 220:return e=this.unpack_uint16(),this.unpack_array(e);case 221:return e=this.unpack_uint32(),this.unpack_array(e);case 222:return e=this.unpack_uint16(),this.unpack_map(e);case 223:return e=this.unpack_uint32(),this.unpack_map(e)}}unpack_uint8(){let e=255&this.dataView[this.index];return this.index++,e}unpack_uint16(){let e=this.read(2),t=(255&e[0])*256+(255&e[1]);return this.index+=2,t}unpack_uint32(){let e=this.read(4),t=((256*e[0]+e[1])*256+e[2])*256+e[3];return this.index+=4,t}unpack_uint64(){let e=this.read(8),t=((((((256*e[0]+e[1])*256+e[2])*256+e[3])*256+e[4])*256+e[5])*256+e[6])*256+e[7];return this.index+=8,t}unpack_int8(){let e=this.unpack_uint8();return e<128?e:e-256}unpack_int16(){let e=this.unpack_uint16();return e<32768?e:e-65536}unpack_int32(){let e=this.unpack_uint32();return e<2147483648?e:e-4294967296}unpack_int64(){let e=this.unpack_uint64();return e<0x7fffffffffffffff?e:e-18446744073709552e3}unpack_raw(e){if(this.length<this.index+e)throw Error(`BinaryPackFailure: index is out of range ${this.index} ${e} ${this.length}`);let t=this.dataBuffer.slice(this.index,this.index+e);return this.index+=e,t}unpack_string(e){let t,n;let r=this.read(e),i=0,o="";for(;i<e;)(t=r[i])<160?(n=t,i++):(192^t)<32?(n=(31&t)<<6|63&r[i+1],i+=2):(224^t)<16?(n=(15&t)<<12|(63&r[i+1])<<6|63&r[i+2],i+=3):(n=(7&t)<<18|(63&r[i+1])<<12|(63&r[i+2])<<6|63&r[i+3],i+=4),o+=String.fromCodePoint(n);return this.index+=e,o}unpack_array(e){let t=Array(e);for(let n=0;n<e;n++)t[n]=this.unpack();return t}unpack_map(e){let t={};for(let n=0;n<e;n++)t[this.unpack()]=this.unpack();return t}unpack_float(){let e=this.unpack_uint32();return(0==e>>31?1:-1)*(8388607&e|8388608)*2**((e>>23&255)-127-23)}unpack_double(){let e=this.unpack_uint32(),t=this.unpack_uint32(),n=(e>>20&2047)-1023;return(0==e>>31?1:-1)*((1048575&e|1048576)*2**(n-20)+t*2**(n-52))}read(e){let t=this.index;if(t+e<=this.length)return this.dataView.subarray(t,t+e);throw Error("BinaryPackFailure: read index out of range")}constructor(e){this.index=0,this.dataBuffer=e,this.dataView=new Uint8Array(this.dataBuffer),this.length=this.dataBuffer.byteLength}}class a{getBuffer(){return this._bufferBuilder.toArrayBuffer()}pack(e){if("string"==typeof e)this.pack_string(e);else if("number"==typeof e)Math.floor(e)===e?this.pack_integer(e):this.pack_double(e);else if("boolean"==typeof e)!0===e?this._bufferBuilder.append(195):!1===e&&this._bufferBuilder.append(194);else if(void 0===e)this._bufferBuilder.append(192);else if("object"==typeof e){if(null===e)this._bufferBuilder.append(192);else{let t=e.constructor;if(e instanceof Array){let t=this.pack_array(e);if(t instanceof Promise)return t.then(()=>this._bufferBuilder.flush())}else if(e instanceof ArrayBuffer)this.pack_bin(new Uint8Array(e));else if("BYTES_PER_ELEMENT"in e)this.pack_bin(new Uint8Array(e.buffer,e.byteOffset,e.byteLength));else if(e instanceof Date)this.pack_string(e.toString());else if(e instanceof Blob)return e.arrayBuffer().then(e=>{this.pack_bin(new Uint8Array(e)),this._bufferBuilder.flush()});else if(t==Object||t.toString().startsWith("class")){let t=this.pack_object(e);if(t instanceof Promise)return t.then(()=>this._bufferBuilder.flush())}else throw Error(`Type "${t.toString()}" not yet supported`)}}else throw Error(`Type "${typeof e}" not yet supported`);this._bufferBuilder.flush()}pack_bin(e){let t=e.length;if(t<=15)this.pack_uint8(160+t);else if(t<=65535)this._bufferBuilder.append(218),this.pack_uint16(t);else if(t<=4294967295)this._bufferBuilder.append(219),this.pack_uint32(t);else throw Error("Invalid length");this._bufferBuilder.append_buffer(e)}pack_string(e){let t=this._textEncoder.encode(e),n=t.length;if(n<=15)this.pack_uint8(176+n);else if(n<=65535)this._bufferBuilder.append(216),this.pack_uint16(n);else if(n<=4294967295)this._bufferBuilder.append(217),this.pack_uint32(n);else throw Error("Invalid length");this._bufferBuilder.append_buffer(t)}pack_array(e){let t=e.length;if(t<=15)this.pack_uint8(144+t);else if(t<=65535)this._bufferBuilder.append(220),this.pack_uint16(t);else if(t<=4294967295)this._bufferBuilder.append(221),this.pack_uint32(t);else throw Error("Invalid length");let n=r=>{if(r<t){let t=this.pack(e[r]);return t instanceof Promise?t.then(()=>n(r+1)):n(r+1)}};return n(0)}pack_integer(e){if(e>=-32&&e<=127)this._bufferBuilder.append(255&e);else if(e>=0&&e<=255)this._bufferBuilder.append(204),this.pack_uint8(e);else if(e>=-128&&e<=127)this._bufferBuilder.append(208),this.pack_int8(e);else if(e>=0&&e<=65535)this._bufferBuilder.append(205),this.pack_uint16(e);else if(e>=-32768&&e<=32767)this._bufferBuilder.append(209),this.pack_int16(e);else if(e>=0&&e<=4294967295)this._bufferBuilder.append(206),this.pack_uint32(e);else if(e>=-2147483648&&e<=2147483647)this._bufferBuilder.append(210),this.pack_int32(e);else if(e>=-0x8000000000000000&&e<=0x7fffffffffffffff)this._bufferBuilder.append(211),this.pack_int64(e);else if(e>=0&&e<=18446744073709552e3)this._bufferBuilder.append(207),this.pack_uint64(e);else throw Error("Invalid integer")}pack_double(e){let t=0;e<0&&(t=1,e=-e);let n=Math.floor(Math.log(e)/Math.LN2),r=Math.floor((e/2**n-1)*4503599627370496),i=t<<31|n+1023<<20|r/4294967296&1048575;this._bufferBuilder.append(203),this.pack_int32(i),this.pack_int32(r%4294967296)}pack_object(e){let t=Object.keys(e),n=t.length;if(n<=15)this.pack_uint8(128+n);else if(n<=65535)this._bufferBuilder.append(222),this.pack_uint16(n);else if(n<=4294967295)this._bufferBuilder.append(223),this.pack_uint32(n);else throw Error("Invalid length");let r=n=>{if(n<t.length){let i=t[n];if(e.hasOwnProperty(i)){this.pack(i);let t=this.pack(e[i]);if(t instanceof Promise)return t.then(()=>r(n+1))}return r(n+1)}};return r(0)}pack_uint8(e){this._bufferBuilder.append(e)}pack_uint16(e){this._bufferBuilder.append(e>>8),this._bufferBuilder.append(255&e)}pack_uint32(e){let t=4294967295&e;this._bufferBuilder.append((4278190080&t)>>>24),this._bufferBuilder.append((16711680&t)>>>16),this._bufferBuilder.append((65280&t)>>>8),this._bufferBuilder.append(255&t)}pack_uint64(e){let t=e/4294967296,n=e%4294967296;this._bufferBuilder.append((4278190080&t)>>>24),this._bufferBuilder.append((16711680&t)>>>16),this._bufferBuilder.append((65280&t)>>>8),this._bufferBuilder.append(255&t),this._bufferBuilder.append((4278190080&n)>>>24),this._bufferBuilder.append((16711680&n)>>>16),this._bufferBuilder.append((65280&n)>>>8),this._bufferBuilder.append(255&n)}pack_int8(e){this._bufferBuilder.append(255&e)}pack_int16(e){this._bufferBuilder.append((65280&e)>>8),this._bufferBuilder.append(255&e)}pack_int32(e){this._bufferBuilder.append(e>>>24&255),this._bufferBuilder.append((16711680&e)>>>16),this._bufferBuilder.append((65280&e)>>>8),this._bufferBuilder.append(255&e)}pack_int64(e){let t=Math.floor(e/4294967296),n=e%4294967296;this._bufferBuilder.append((4278190080&t)>>>24),this._bufferBuilder.append((16711680&t)>>>16),this._bufferBuilder.append((65280&t)>>>8),this._bufferBuilder.append(255&t),this._bufferBuilder.append((4278190080&n)>>>24),this._bufferBuilder.append((16711680&n)>>>16),this._bufferBuilder.append((65280&n)>>>8),this._bufferBuilder.append(255&n)}constructor(){this._bufferBuilder=new r,this._textEncoder=new TextEncoder}}let c=!0,l=!0;function p(e,t,n){let r=e.match(t);return r&&r.length>=n&&parseInt(r[n],10)}function d(e,t,n){if(!e.RTCPeerConnection)return;let r=e.RTCPeerConnection.prototype,i=r.addEventListener;r.addEventListener=function(e,r){if(e!==t)return i.apply(this,arguments);let o=e=>{let t=n(e);t&&(r.handleEvent?r.handleEvent(t):r(t))};return this._eventMap=this._eventMap||{},this._eventMap[t]||(this._eventMap[t]=new Map),this._eventMap[t].set(r,o),i.apply(this,[e,o])};let o=r.removeEventListener;r.removeEventListener=function(e,n){if(e!==t||!this._eventMap||!this._eventMap[t]||!this._eventMap[t].has(n))return o.apply(this,arguments);let r=this._eventMap[t].get(n);return this._eventMap[t].delete(n),0===this._eventMap[t].size&&delete this._eventMap[t],0===Object.keys(this._eventMap).length&&delete this._eventMap,o.apply(this,[e,r])},Object.defineProperty(r,"on"+t,{get(){return this["_on"+t]},set(e){this["_on"+t]&&(this.removeEventListener(t,this["_on"+t]),delete this["_on"+t]),e&&this.addEventListener(t,this["_on"+t]=e)},enumerable:!0,configurable:!0})}function h(e){return"boolean"!=typeof e?Error("Argument type: "+typeof e+". Please use a boolean."):(c=e,e?"adapter.js logging disabled":"adapter.js logging enabled")}function u(e){return"boolean"!=typeof e?Error("Argument type: "+typeof e+". Please use a boolean."):(l=!e,"adapter.js deprecation warnings "+(e?"disabled":"enabled"))}function f(){"object"!=typeof window||c||"undefined"==typeof console||"function"!=typeof console.log||console.log.apply(console,arguments)}function m(e,t){l&&console.warn(e+" is deprecated, please use "+t+" instead.")}function g(e){return"[object Object]"===Object.prototype.toString.call(e)}function y(e,t,n){let r=n?"outbound-rtp":"inbound-rtp",i=new Map;if(null===t)return i;let o=[];return e.forEach(e=>{"track"===e.type&&e.trackIdentifier===t.id&&o.push(e)}),o.forEach(t=>{e.forEach(n=>{n.type===r&&n.trackId===t.id&&function e(t,n,r){!n||r.has(n.id)||(r.set(n.id,n),Object.keys(n).forEach(i=>{i.endsWith("Id")?e(t,t.get(n[i]),r):i.endsWith("Ids")&&n[i].forEach(n=>{e(t,t.get(n),r)})}))}(e,n,i)})}),i}var _,C,b,v,k,T,S,R,P,w,E,D,x,I,M,O,j={};function L(e,t){let n=e&&e.navigator;if(!n.mediaDevices)return;let r=function(e){if("object"!=typeof e||e.mandatory||e.optional)return e;let t={};return Object.keys(e).forEach(n=>{if("require"===n||"advanced"===n||"mediaSource"===n)return;let r="object"==typeof e[n]?e[n]:{ideal:e[n]};void 0!==r.exact&&"number"==typeof r.exact&&(r.min=r.max=r.exact);let i=function(e,t){return e?e+t.charAt(0).toUpperCase()+t.slice(1):"deviceId"===t?"sourceId":t};if(void 0!==r.ideal){t.optional=t.optional||[];let e={};"number"==typeof r.ideal?(e[i("min",n)]=r.ideal,t.optional.push(e),(e={})[i("max",n)]=r.ideal):e[i("",n)]=r.ideal,t.optional.push(e)}void 0!==r.exact&&"number"!=typeof r.exact?(t.mandatory=t.mandatory||{},t.mandatory[i("",n)]=r.exact):["min","max"].forEach(e=>{void 0!==r[e]&&(t.mandatory=t.mandatory||{},t.mandatory[i(e,n)]=r[e])})}),e.advanced&&(t.optional=(t.optional||[]).concat(e.advanced)),t},i=function(e,i){if(t.version>=61)return i(e);if((e=JSON.parse(JSON.stringify(e)))&&"object"==typeof e.audio){let t=function(e,t,n){t in e&&!(n in e)&&(e[n]=e[t],delete e[t])};t((e=JSON.parse(JSON.stringify(e))).audio,"autoGainControl","googAutoGainControl"),t(e.audio,"noiseSuppression","googNoiseSuppression"),e.audio=r(e.audio)}if(e&&"object"==typeof e.video){let o=e.video.facingMode;o=o&&("object"==typeof o?o:{ideal:o});let s=t.version<66;if(o&&("user"===o.exact||"environment"===o.exact||"user"===o.ideal||"environment"===o.ideal)&&!(n.mediaDevices.getSupportedConstraints&&n.mediaDevices.getSupportedConstraints().facingMode&&!s)){let t;if(delete e.video.facingMode,"environment"===o.exact||"environment"===o.ideal?t=["back","rear"]:("user"===o.exact||"user"===o.ideal)&&(t=["front"]),t)return n.mediaDevices.enumerateDevices().then(n=>{let s=(n=n.filter(e=>"videoinput"===e.kind)).find(e=>t.some(t=>e.label.toLowerCase().includes(t)));return!s&&n.length&&t.includes("back")&&(s=n[n.length-1]),s&&(e.video.deviceId=o.exact?{exact:s.deviceId}:{ideal:s.deviceId}),e.video=r(e.video),f("chrome: "+JSON.stringify(e)),i(e)})}e.video=r(e.video)}return f("chrome: "+JSON.stringify(e)),i(e)},o=function(e){return t.version>=64?e:{name:({PermissionDeniedError:"NotAllowedError",PermissionDismissedError:"NotAllowedError",InvalidStateError:"NotAllowedError",DevicesNotFoundError:"NotFoundError",ConstraintNotSatisfiedError:"OverconstrainedError",TrackStartError:"NotReadableError",MediaDeviceFailedDueToShutdown:"NotAllowedError",MediaDeviceKillSwitchOn:"NotAllowedError",TabCaptureError:"AbortError",ScreenCaptureError:"AbortError",DeviceCaptureError:"AbortError"})[e.name]||e.name,message:e.message,constraint:e.constraint||e.constraintName,toString(){return this.name+(this.message&&": ")+this.message}}};if(n.getUserMedia=(function(e,t,r){i(e,e=>{n.webkitGetUserMedia(e,t,e=>{r&&r(o(e))})})}).bind(n),n.mediaDevices.getUserMedia){let e=n.mediaDevices.getUserMedia.bind(n.mediaDevices);n.mediaDevices.getUserMedia=function(t){return i(t,t=>e(t).then(e=>{if(t.audio&&!e.getAudioTracks().length||t.video&&!e.getVideoTracks().length)throw e.getTracks().forEach(e=>{e.stop()}),new DOMException("","NotFoundError");return e},e=>Promise.reject(o(e))))}}}function A(e){e.MediaStream=e.MediaStream||e.webkitMediaStream}function B(e){if("object"!=typeof e||!e.RTCPeerConnection||"ontrack"in e.RTCPeerConnection.prototype)d(e,"track",e=>(e.transceiver||Object.defineProperty(e,"transceiver",{value:{receiver:e.receiver}}),e));else{Object.defineProperty(e.RTCPeerConnection.prototype,"ontrack",{get(){return this._ontrack},set(e){this._ontrack&&this.removeEventListener("track",this._ontrack),this.addEventListener("track",this._ontrack=e)},enumerable:!0,configurable:!0});let t=e.RTCPeerConnection.prototype.setRemoteDescription;e.RTCPeerConnection.prototype.setRemoteDescription=function(){return this._ontrackpoly||(this._ontrackpoly=t=>{t.stream.addEventListener("addtrack",n=>{let r;r=e.RTCPeerConnection.prototype.getReceivers?this.getReceivers().find(e=>e.track&&e.track.id===n.track.id):{track:n.track};let i=new Event("track");i.track=n.track,i.receiver=r,i.transceiver={receiver:r},i.streams=[t.stream],this.dispatchEvent(i)}),t.stream.getTracks().forEach(n=>{let r;r=e.RTCPeerConnection.prototype.getReceivers?this.getReceivers().find(e=>e.track&&e.track.id===n.id):{track:n};let i=new Event("track");i.track=n,i.receiver=r,i.transceiver={receiver:r},i.streams=[t.stream],this.dispatchEvent(i)})},this.addEventListener("addstream",this._ontrackpoly)),t.apply(this,arguments)}}}function F(e){if("object"==typeof e&&e.RTCPeerConnection&&!("getSenders"in e.RTCPeerConnection.prototype)&&"createDTMFSender"in e.RTCPeerConnection.prototype){let t=function(e,t){return{track:t,get dtmf(){return void 0===this._dtmf&&("audio"===t.kind?this._dtmf=e.createDTMFSender(t):this._dtmf=null),this._dtmf},_pc:e}};if(!e.RTCPeerConnection.prototype.getSenders){e.RTCPeerConnection.prototype.getSenders=function(){return this._senders=this._senders||[],this._senders.slice()};let n=e.RTCPeerConnection.prototype.addTrack;e.RTCPeerConnection.prototype.addTrack=function(e,r){let i=n.apply(this,arguments);return i||(i=t(this,e),this._senders.push(i)),i};let r=e.RTCPeerConnection.prototype.removeTrack;e.RTCPeerConnection.prototype.removeTrack=function(e){r.apply(this,arguments);let t=this._senders.indexOf(e);-1!==t&&this._senders.splice(t,1)}}let n=e.RTCPeerConnection.prototype.addStream;e.RTCPeerConnection.prototype.addStream=function(e){this._senders=this._senders||[],n.apply(this,[e]),e.getTracks().forEach(e=>{this._senders.push(t(this,e))})};let r=e.RTCPeerConnection.prototype.removeStream;e.RTCPeerConnection.prototype.removeStream=function(e){this._senders=this._senders||[],r.apply(this,[e]),e.getTracks().forEach(e=>{let t=this._senders.find(t=>t.track===e);t&&this._senders.splice(this._senders.indexOf(t),1)})}}else if("object"==typeof e&&e.RTCPeerConnection&&"getSenders"in e.RTCPeerConnection.prototype&&"createDTMFSender"in e.RTCPeerConnection.prototype&&e.RTCRtpSender&&!("dtmf"in e.RTCRtpSender.prototype)){let t=e.RTCPeerConnection.prototype.getSenders;e.RTCPeerConnection.prototype.getSenders=function(){let e=t.apply(this,[]);return e.forEach(e=>e._pc=this),e},Object.defineProperty(e.RTCRtpSender.prototype,"dtmf",{get(){return void 0===this._dtmf&&("audio"===this.track.kind?this._dtmf=this._pc.createDTMFSender(this.track):this._dtmf=null),this._dtmf}})}}function U(e){if(!("object"==typeof e&&e.RTCPeerConnection&&e.RTCRtpSender&&e.RTCRtpReceiver))return;if(!("getStats"in e.RTCRtpSender.prototype)){let t=e.RTCPeerConnection.prototype.getSenders;t&&(e.RTCPeerConnection.prototype.getSenders=function(){let e=t.apply(this,[]);return e.forEach(e=>e._pc=this),e});let n=e.RTCPeerConnection.prototype.addTrack;n&&(e.RTCPeerConnection.prototype.addTrack=function(){let e=n.apply(this,arguments);return e._pc=this,e}),e.RTCRtpSender.prototype.getStats=function(){let e=this;return this._pc.getStats().then(t=>y(t,e.track,!0))}}if(!("getStats"in e.RTCRtpReceiver.prototype)){let t=e.RTCPeerConnection.prototype.getReceivers;t&&(e.RTCPeerConnection.prototype.getReceivers=function(){let e=t.apply(this,[]);return e.forEach(e=>e._pc=this),e}),d(e,"track",e=>(e.receiver._pc=e.srcElement,e)),e.RTCRtpReceiver.prototype.getStats=function(){let e=this;return this._pc.getStats().then(t=>y(t,e.track,!1))}}if(!("getStats"in e.RTCRtpSender.prototype&&"getStats"in e.RTCRtpReceiver.prototype))return;let t=e.RTCPeerConnection.prototype.getStats;e.RTCPeerConnection.prototype.getStats=function(){if(arguments.length>0&&arguments[0]instanceof e.MediaStreamTrack){let e,t,n;let r=arguments[0];return(this.getSenders().forEach(t=>{t.track===r&&(e?n=!0:e=t)}),this.getReceivers().forEach(e=>(e.track===r&&(t?n=!0:t=e),e.track===r)),n||e&&t)?Promise.reject(new DOMException("There are more than one sender or receiver for the track.","InvalidAccessError")):e?e.getStats():t?t.getStats():Promise.reject(new DOMException("There is no sender or receiver for the track.","InvalidAccessError"))}return t.apply(this,arguments)}}function z(e){e.RTCPeerConnection.prototype.getLocalStreams=function(){return this._shimmedLocalStreams=this._shimmedLocalStreams||{},Object.keys(this._shimmedLocalStreams).map(e=>this._shimmedLocalStreams[e][0])};let t=e.RTCPeerConnection.prototype.addTrack;e.RTCPeerConnection.prototype.addTrack=function(e,n){if(!n)return t.apply(this,arguments);this._shimmedLocalStreams=this._shimmedLocalStreams||{};let r=t.apply(this,arguments);return this._shimmedLocalStreams[n.id]?-1===this._shimmedLocalStreams[n.id].indexOf(r)&&this._shimmedLocalStreams[n.id].push(r):this._shimmedLocalStreams[n.id]=[n,r],r};let n=e.RTCPeerConnection.prototype.addStream;e.RTCPeerConnection.prototype.addStream=function(e){this._shimmedLocalStreams=this._shimmedLocalStreams||{},e.getTracks().forEach(e=>{if(this.getSenders().find(t=>t.track===e))throw new DOMException("Track already exists.","InvalidAccessError")});let t=this.getSenders();n.apply(this,arguments);let r=this.getSenders().filter(e=>-1===t.indexOf(e));this._shimmedLocalStreams[e.id]=[e].concat(r)};let r=e.RTCPeerConnection.prototype.removeStream;e.RTCPeerConnection.prototype.removeStream=function(e){return this._shimmedLocalStreams=this._shimmedLocalStreams||{},delete this._shimmedLocalStreams[e.id],r.apply(this,arguments)};let i=e.RTCPeerConnection.prototype.removeTrack;e.RTCPeerConnection.prototype.removeTrack=function(e){return this._shimmedLocalStreams=this._shimmedLocalStreams||{},e&&Object.keys(this._shimmedLocalStreams).forEach(t=>{let n=this._shimmedLocalStreams[t].indexOf(e);-1!==n&&this._shimmedLocalStreams[t].splice(n,1),1===this._shimmedLocalStreams[t].length&&delete this._shimmedLocalStreams[t]}),i.apply(this,arguments)}}function N(e,t){if(!e.RTCPeerConnection)return;if(e.RTCPeerConnection.prototype.addTrack&&t.version>=65)return z(e);let n=e.RTCPeerConnection.prototype.getLocalStreams;e.RTCPeerConnection.prototype.getLocalStreams=function(){let e=n.apply(this);return this._reverseStreams=this._reverseStreams||{},e.map(e=>this._reverseStreams[e.id])};let r=e.RTCPeerConnection.prototype.addStream;e.RTCPeerConnection.prototype.addStream=function(t){if(this._streams=this._streams||{},this._reverseStreams=this._reverseStreams||{},t.getTracks().forEach(e=>{if(this.getSenders().find(t=>t.track===e))throw new DOMException("Track already exists.","InvalidAccessError")}),!this._reverseStreams[t.id]){let n=new e.MediaStream(t.getTracks());this._streams[t.id]=n,this._reverseStreams[n.id]=t,t=n}r.apply(this,[t])};let i=e.RTCPeerConnection.prototype.removeStream;function o(e,t){let n=t.sdp;return Object.keys(e._reverseStreams||[]).forEach(t=>{let r=e._reverseStreams[t],i=e._streams[r.id];n=n.replace(RegExp(i.id,"g"),r.id)}),new RTCSessionDescription({type:t.type,sdp:n})}e.RTCPeerConnection.prototype.removeStream=function(e){this._streams=this._streams||{},this._reverseStreams=this._reverseStreams||{},i.apply(this,[this._streams[e.id]||e]),delete this._reverseStreams[this._streams[e.id]?this._streams[e.id].id:e.id],delete this._streams[e.id]},e.RTCPeerConnection.prototype.addTrack=function(t,n){if("closed"===this.signalingState)throw new DOMException("The RTCPeerConnection's signalingState is 'closed'.","InvalidStateError");let r=[].slice.call(arguments,1);if(1!==r.length||!r[0].getTracks().find(e=>e===t))throw new DOMException("The adapter.js addTrack polyfill only supports a single  stream which is associated with the specified track.","NotSupportedError");if(this.getSenders().find(e=>e.track===t))throw new DOMException("Track already exists.","InvalidAccessError");this._streams=this._streams||{},this._reverseStreams=this._reverseStreams||{};let i=this._streams[n.id];if(i)i.addTrack(t),Promise.resolve().then(()=>{this.dispatchEvent(new Event("negotiationneeded"))});else{let r=new e.MediaStream([t]);this._streams[n.id]=r,this._reverseStreams[r.id]=n,this.addStream(r)}return this.getSenders().find(e=>e.track===t)},["createOffer","createAnswer"].forEach(function(t){let n=e.RTCPeerConnection.prototype[t];e.RTCPeerConnection.prototype[t]=({[t](){let e=arguments,t=arguments.length&&"function"==typeof arguments[0];return t?n.apply(this,[t=>{let n=o(this,t);e[0].apply(null,[n])},t=>{e[1]&&e[1].apply(null,t)},arguments[2]]):n.apply(this,arguments).then(e=>o(this,e))}})[t]});let s=e.RTCPeerConnection.prototype.setLocalDescription;e.RTCPeerConnection.prototype.setLocalDescription=function(){var e,t;let n;return arguments.length&&arguments[0].type&&(arguments[0]=(e=this,t=arguments[0],n=t.sdp,Object.keys(e._reverseStreams||[]).forEach(t=>{let r=e._reverseStreams[t],i=e._streams[r.id];n=n.replace(RegExp(r.id,"g"),i.id)}),new RTCSessionDescription({type:t.type,sdp:n}))),s.apply(this,arguments)};let a=Object.getOwnPropertyDescriptor(e.RTCPeerConnection.prototype,"localDescription");Object.defineProperty(e.RTCPeerConnection.prototype,"localDescription",{get(){let e=a.get.apply(this);return""===e.type?e:o(this,e)}}),e.RTCPeerConnection.prototype.removeTrack=function(e){let t;if("closed"===this.signalingState)throw new DOMException("The RTCPeerConnection's signalingState is 'closed'.","InvalidStateError");if(!e._pc)throw new DOMException("Argument 1 of RTCPeerConnection.removeTrack does not implement interface RTCRtpSender.","TypeError");if(e._pc!==this)throw new DOMException("Sender was not created by this connection.","InvalidAccessError");this._streams=this._streams||{},Object.keys(this._streams).forEach(n=>{this._streams[n].getTracks().find(t=>e.track===t)&&(t=this._streams[n])}),t&&(1===t.getTracks().length?this.removeStream(this._reverseStreams[t.id]):t.removeTrack(e.track),this.dispatchEvent(new Event("negotiationneeded")))}}function $(e,t){!e.RTCPeerConnection&&e.webkitRTCPeerConnection&&(e.RTCPeerConnection=e.webkitRTCPeerConnection),e.RTCPeerConnection&&t.version<53&&["setLocalDescription","setRemoteDescription","addIceCandidate"].forEach(function(t){let n=e.RTCPeerConnection.prototype[t];e.RTCPeerConnection.prototype[t]=({[t](){return arguments[0]=new("addIceCandidate"===t?e.RTCIceCandidate:e.RTCSessionDescription)(arguments[0]),n.apply(this,arguments)}})[t]})}function J(e,t){d(e,"negotiationneeded",e=>{let n=e.target;if(!(t.version<72)&&(!n.getConfiguration||"plan-b"!==n.getConfiguration().sdpSemantics)||"stable"===n.signalingState)return e})}e(j,"shimMediaStream",()=>A),e(j,"shimOnTrack",()=>B),e(j,"shimGetSendersWithDtmf",()=>F),e(j,"shimSenderReceiverGetStats",()=>U),e(j,"shimAddTrackRemoveTrackWithNative",()=>z),e(j,"shimAddTrackRemoveTrack",()=>N),e(j,"shimPeerConnection",()=>$),e(j,"fixNegotiationNeeded",()=>J),e(j,"shimGetUserMedia",()=>L);var V={};function G(e,t){let n=e&&e.navigator,r=e&&e.MediaStreamTrack;if(n.getUserMedia=function(e,t,r){m("navigator.getUserMedia","navigator.mediaDevices.getUserMedia"),n.mediaDevices.getUserMedia(e).then(t,r)},!(t.version>55&&"autoGainControl"in n.mediaDevices.getSupportedConstraints())){let e=function(e,t,n){t in e&&!(n in e)&&(e[n]=e[t],delete e[t])},t=n.mediaDevices.getUserMedia.bind(n.mediaDevices);if(n.mediaDevices.getUserMedia=function(n){return"object"==typeof n&&"object"==typeof n.audio&&(e((n=JSON.parse(JSON.stringify(n))).audio,"autoGainControl","mozAutoGainControl"),e(n.audio,"noiseSuppression","mozNoiseSuppression")),t(n)},r&&r.prototype.getSettings){let t=r.prototype.getSettings;r.prototype.getSettings=function(){let n=t.apply(this,arguments);return e(n,"mozAutoGainControl","autoGainControl"),e(n,"mozNoiseSuppression","noiseSuppression"),n}}if(r&&r.prototype.applyConstraints){let t=r.prototype.applyConstraints;r.prototype.applyConstraints=function(n){return"audio"===this.kind&&"object"==typeof n&&(e(n=JSON.parse(JSON.stringify(n)),"autoGainControl","mozAutoGainControl"),e(n,"noiseSuppression","mozNoiseSuppression")),t.apply(this,[n])}}}}function W(e,t){e.navigator.mediaDevices&&"getDisplayMedia"in e.navigator.mediaDevices||!e.navigator.mediaDevices||(e.navigator.mediaDevices.getDisplayMedia=function(n){if(!(n&&n.video)){let e=new DOMException("getDisplayMedia without video constraints is undefined");return e.name="NotFoundError",e.code=8,Promise.reject(e)}return!0===n.video?n.video={mediaSource:t}:n.video.mediaSource=t,e.navigator.mediaDevices.getUserMedia(n)})}function H(e){"object"==typeof e&&e.RTCTrackEvent&&"receiver"in e.RTCTrackEvent.prototype&&!("transceiver"in e.RTCTrackEvent.prototype)&&Object.defineProperty(e.RTCTrackEvent.prototype,"transceiver",{get(){return{receiver:this.receiver}}})}function Y(e,t){if("object"!=typeof e||!(e.RTCPeerConnection||e.mozRTCPeerConnection))return;!e.RTCPeerConnection&&e.mozRTCPeerConnection&&(e.RTCPeerConnection=e.mozRTCPeerConnection),t.version<53&&["setLocalDescription","setRemoteDescription","addIceCandidate"].forEach(function(t){let n=e.RTCPeerConnection.prototype[t];e.RTCPeerConnection.prototype[t]=({[t](){return arguments[0]=new("addIceCandidate"===t?e.RTCIceCandidate:e.RTCSessionDescription)(arguments[0]),n.apply(this,arguments)}})[t]});let n={inboundrtp:"inbound-rtp",outboundrtp:"outbound-rtp",candidatepair:"candidate-pair",localcandidate:"local-candidate",remotecandidate:"remote-candidate"},r=e.RTCPeerConnection.prototype.getStats;e.RTCPeerConnection.prototype.getStats=function(){let[e,i,o]=arguments;return r.apply(this,[e||null]).then(e=>{if(t.version<53&&!i)try{e.forEach(e=>{e.type=n[e.type]||e.type})}catch(t){if("TypeError"!==t.name)throw t;e.forEach((t,r)=>{e.set(r,Object.assign({},t,{type:n[t.type]||t.type}))})}return e}).then(i,o)}}function K(e){if(!("object"==typeof e&&e.RTCPeerConnection&&e.RTCRtpSender)||e.RTCRtpSender&&"getStats"in e.RTCRtpSender.prototype)return;let t=e.RTCPeerConnection.prototype.getSenders;t&&(e.RTCPeerConnection.prototype.getSenders=function(){let e=t.apply(this,[]);return e.forEach(e=>e._pc=this),e});let n=e.RTCPeerConnection.prototype.addTrack;n&&(e.RTCPeerConnection.prototype.addTrack=function(){let e=n.apply(this,arguments);return e._pc=this,e}),e.RTCRtpSender.prototype.getStats=function(){return this.track?this._pc.getStats(this.track):Promise.resolve(new Map)}}function X(e){if(!("object"==typeof e&&e.RTCPeerConnection&&e.RTCRtpSender)||e.RTCRtpSender&&"getStats"in e.RTCRtpReceiver.prototype)return;let t=e.RTCPeerConnection.prototype.getReceivers;t&&(e.RTCPeerConnection.prototype.getReceivers=function(){let e=t.apply(this,[]);return e.forEach(e=>e._pc=this),e}),d(e,"track",e=>(e.receiver._pc=e.srcElement,e)),e.RTCRtpReceiver.prototype.getStats=function(){return this._pc.getStats(this.track)}}function q(e){!e.RTCPeerConnection||"removeStream"in e.RTCPeerConnection.prototype||(e.RTCPeerConnection.prototype.removeStream=function(e){m("removeStream","removeTrack"),this.getSenders().forEach(t=>{t.track&&e.getTracks().includes(t.track)&&this.removeTrack(t)})})}function Q(e){e.DataChannel&&!e.RTCDataChannel&&(e.RTCDataChannel=e.DataChannel)}function Z(e){if(!("object"==typeof e&&e.RTCPeerConnection))return;let t=e.RTCPeerConnection.prototype.addTransceiver;t&&(e.RTCPeerConnection.prototype.addTransceiver=function(){this.setParametersPromises=[];let e=arguments[1]&&arguments[1].sendEncodings;void 0===e&&(e=[]);let n=(e=[...e]).length>0;n&&e.forEach(e=>{if("rid"in e&&!/^[a-z0-9]{0,16}$/i.test(e.rid))throw TypeError("Invalid RID value provided.");if("scaleResolutionDownBy"in e&&!(parseFloat(e.scaleResolutionDownBy)>=1))throw RangeError("scale_resolution_down_by must be >= 1.0");if("maxFramerate"in e&&!(parseFloat(e.maxFramerate)>=0))throw RangeError("max_framerate must be >= 0.0")});let r=t.apply(this,arguments);if(n){let{sender:t}=r,n=t.getParameters();"encodings"in n&&(1!==n.encodings.length||0!==Object.keys(n.encodings[0]).length)||(n.encodings=e,t.sendEncodings=e,this.setParametersPromises.push(t.setParameters(n).then(()=>{delete t.sendEncodings}).catch(()=>{delete t.sendEncodings})))}return r})}function ee(e){if(!("object"==typeof e&&e.RTCRtpSender))return;let t=e.RTCRtpSender.prototype.getParameters;t&&(e.RTCRtpSender.prototype.getParameters=function(){let e=t.apply(this,arguments);return"encodings"in e||(e.encodings=[].concat(this.sendEncodings||[{}])),e})}function et(e){if(!("object"==typeof e&&e.RTCPeerConnection))return;let t=e.RTCPeerConnection.prototype.createOffer;e.RTCPeerConnection.prototype.createOffer=function(){return this.setParametersPromises&&this.setParametersPromises.length?Promise.all(this.setParametersPromises).then(()=>t.apply(this,arguments)).finally(()=>{this.setParametersPromises=[]}):t.apply(this,arguments)}}function en(e){if(!("object"==typeof e&&e.RTCPeerConnection))return;let t=e.RTCPeerConnection.prototype.createAnswer;e.RTCPeerConnection.prototype.createAnswer=function(){return this.setParametersPromises&&this.setParametersPromises.length?Promise.all(this.setParametersPromises).then(()=>t.apply(this,arguments)).finally(()=>{this.setParametersPromises=[]}):t.apply(this,arguments)}}e(V,"shimOnTrack",()=>H),e(V,"shimPeerConnection",()=>Y),e(V,"shimSenderGetStats",()=>K),e(V,"shimReceiverGetStats",()=>X),e(V,"shimRemoveStream",()=>q),e(V,"shimRTCDataChannel",()=>Q),e(V,"shimAddTransceiver",()=>Z),e(V,"shimGetParameters",()=>ee),e(V,"shimCreateOffer",()=>et),e(V,"shimCreateAnswer",()=>en),e(V,"shimGetUserMedia",()=>G),e(V,"shimGetDisplayMedia",()=>W);var er={};function ei(e){if("object"==typeof e&&e.RTCPeerConnection){if("getLocalStreams"in e.RTCPeerConnection.prototype||(e.RTCPeerConnection.prototype.getLocalStreams=function(){return this._localStreams||(this._localStreams=[]),this._localStreams}),!("addStream"in e.RTCPeerConnection.prototype)){let t=e.RTCPeerConnection.prototype.addTrack;e.RTCPeerConnection.prototype.addStream=function(e){this._localStreams||(this._localStreams=[]),this._localStreams.includes(e)||this._localStreams.push(e),e.getAudioTracks().forEach(n=>t.call(this,n,e)),e.getVideoTracks().forEach(n=>t.call(this,n,e))},e.RTCPeerConnection.prototype.addTrack=function(e,...n){return n&&n.forEach(e=>{this._localStreams?this._localStreams.includes(e)||this._localStreams.push(e):this._localStreams=[e]}),t.apply(this,arguments)}}"removeStream"in e.RTCPeerConnection.prototype||(e.RTCPeerConnection.prototype.removeStream=function(e){this._localStreams||(this._localStreams=[]);let t=this._localStreams.indexOf(e);if(-1===t)return;this._localStreams.splice(t,1);let n=e.getTracks();this.getSenders().forEach(e=>{n.includes(e.track)&&this.removeTrack(e)})})}}function eo(e){if("object"==typeof e&&e.RTCPeerConnection&&("getRemoteStreams"in e.RTCPeerConnection.prototype||(e.RTCPeerConnection.prototype.getRemoteStreams=function(){return this._remoteStreams?this._remoteStreams:[]}),!("onaddstream"in e.RTCPeerConnection.prototype))){Object.defineProperty(e.RTCPeerConnection.prototype,"onaddstream",{get(){return this._onaddstream},set(e){this._onaddstream&&(this.removeEventListener("addstream",this._onaddstream),this.removeEventListener("track",this._onaddstreampoly)),this.addEventListener("addstream",this._onaddstream=e),this.addEventListener("track",this._onaddstreampoly=e=>{e.streams.forEach(e=>{if(this._remoteStreams||(this._remoteStreams=[]),this._remoteStreams.includes(e))return;this._remoteStreams.push(e);let t=new Event("addstream");t.stream=e,this.dispatchEvent(t)})})}});let t=e.RTCPeerConnection.prototype.setRemoteDescription;e.RTCPeerConnection.prototype.setRemoteDescription=function(){let e=this;return this._onaddstreampoly||this.addEventListener("track",this._onaddstreampoly=function(t){t.streams.forEach(t=>{if(e._remoteStreams||(e._remoteStreams=[]),e._remoteStreams.indexOf(t)>=0)return;e._remoteStreams.push(t);let n=new Event("addstream");n.stream=t,e.dispatchEvent(n)})}),t.apply(e,arguments)}}}function es(e){if("object"!=typeof e||!e.RTCPeerConnection)return;let t=e.RTCPeerConnection.prototype,n=t.createOffer,r=t.createAnswer,i=t.setLocalDescription,o=t.setRemoteDescription,s=t.addIceCandidate;t.createOffer=function(e,t){let r=arguments.length>=2?arguments[2]:arguments[0],i=n.apply(this,[r]);return t?(i.then(e,t),Promise.resolve()):i},t.createAnswer=function(e,t){let n=arguments.length>=2?arguments[2]:arguments[0],i=r.apply(this,[n]);return t?(i.then(e,t),Promise.resolve()):i};let a=function(e,t,n){let r=i.apply(this,[e]);return n?(r.then(t,n),Promise.resolve()):r};t.setLocalDescription=a,a=function(e,t,n){let r=o.apply(this,[e]);return n?(r.then(t,n),Promise.resolve()):r},t.setRemoteDescription=a,a=function(e,t,n){let r=s.apply(this,[e]);return n?(r.then(t,n),Promise.resolve()):r},t.addIceCandidate=a}function ea(e){let t=e&&e.navigator;if(t.mediaDevices&&t.mediaDevices.getUserMedia){let e=t.mediaDevices,n=e.getUserMedia.bind(e);t.mediaDevices.getUserMedia=e=>n(ec(e))}!t.getUserMedia&&t.mediaDevices&&t.mediaDevices.getUserMedia&&(t.getUserMedia=(function(e,n,r){t.mediaDevices.getUserMedia(e).then(n,r)}).bind(t))}function ec(e){return e&&void 0!==e.video?Object.assign({},e,{video:function e(t){return g(t)?Object.keys(t).reduce(function(n,r){let i=g(t[r]),o=i?e(t[r]):t[r],s=i&&!Object.keys(o).length;return void 0===o||s?n:Object.assign(n,{[r]:o})},{}):t}(e.video)}):e}function el(e){if(!e.RTCPeerConnection)return;let t=e.RTCPeerConnection;e.RTCPeerConnection=function(e,n){if(e&&e.iceServers){let t=[];for(let n=0;n<e.iceServers.length;n++){let r=e.iceServers[n];void 0===r.urls&&r.url?(m("RTCIceServer.url","RTCIceServer.urls"),(r=JSON.parse(JSON.stringify(r))).urls=r.url,delete r.url,t.push(r)):t.push(e.iceServers[n])}e.iceServers=t}return new t(e,n)},e.RTCPeerConnection.prototype=t.prototype,"generateCertificate"in t&&Object.defineProperty(e.RTCPeerConnection,"generateCertificate",{get:()=>t.generateCertificate})}function ep(e){"object"==typeof e&&e.RTCTrackEvent&&"receiver"in e.RTCTrackEvent.prototype&&!("transceiver"in e.RTCTrackEvent.prototype)&&Object.defineProperty(e.RTCTrackEvent.prototype,"transceiver",{get(){return{receiver:this.receiver}}})}function ed(e){let t=e.RTCPeerConnection.prototype.createOffer;e.RTCPeerConnection.prototype.createOffer=function(e){if(e){void 0!==e.offerToReceiveAudio&&(e.offerToReceiveAudio=!!e.offerToReceiveAudio);let t=this.getTransceivers().find(e=>"audio"===e.receiver.track.kind);!1===e.offerToReceiveAudio&&t?"sendrecv"===t.direction?t.setDirection?t.setDirection("sendonly"):t.direction="sendonly":"recvonly"===t.direction&&(t.setDirection?t.setDirection("inactive"):t.direction="inactive"):!0!==e.offerToReceiveAudio||t||this.addTransceiver("audio",{direction:"recvonly"}),void 0!==e.offerToReceiveVideo&&(e.offerToReceiveVideo=!!e.offerToReceiveVideo);let n=this.getTransceivers().find(e=>"video"===e.receiver.track.kind);!1===e.offerToReceiveVideo&&n?"sendrecv"===n.direction?n.setDirection?n.setDirection("sendonly"):n.direction="sendonly":"recvonly"===n.direction&&(n.setDirection?n.setDirection("inactive"):n.direction="inactive"):!0!==e.offerToReceiveVideo||n||this.addTransceiver("video",{direction:"recvonly"})}return t.apply(this,arguments)}}function eh(e){"object"!=typeof e||e.AudioContext||(e.AudioContext=e.webkitAudioContext)}e(er,"shimLocalStreamsAPI",()=>ei),e(er,"shimRemoteStreamsAPI",()=>eo),e(er,"shimCallbacksAPI",()=>es),e(er,"shimGetUserMedia",()=>ea),e(er,"shimConstraints",()=>ec),e(er,"shimRTCIceServerUrls",()=>el),e(er,"shimTrackEventTransceiver",()=>ep),e(er,"shimCreateOfferLegacy",()=>ed),e(er,"shimAudioContext",()=>eh);var eu={};e(eu,"shimRTCIceCandidate",()=>eg),e(eu,"shimRTCIceCandidateRelayProtocol",()=>ey),e(eu,"shimMaxMessageSize",()=>e_),e(eu,"shimSendThrowTypeError",()=>eC),e(eu,"shimConnectionState",()=>eb),e(eu,"removeExtmapAllowMixed",()=>ev),e(eu,"shimAddIceCandidateNullOrEmpty",()=>ek),e(eu,"shimParameterlessSetLocalDescription",()=>eT);var ef={};let em={};function eg(e){if(!e.RTCIceCandidate||e.RTCIceCandidate&&"foundation"in e.RTCIceCandidate.prototype)return;let n=e.RTCIceCandidate;e.RTCIceCandidate=function(e){if("object"==typeof e&&e.candidate&&0===e.candidate.indexOf("a=")&&((e=JSON.parse(JSON.stringify(e))).candidate=e.candidate.substring(2)),e.candidate&&e.candidate.length){let r=new n(e),i=t(ef).parseCandidate(e.candidate);for(let e in i)e in r||Object.defineProperty(r,e,{value:i[e]});return r.toJSON=function(){return{candidate:r.candidate,sdpMid:r.sdpMid,sdpMLineIndex:r.sdpMLineIndex,usernameFragment:r.usernameFragment}},r}return new n(e)},e.RTCIceCandidate.prototype=n.prototype,d(e,"icecandidate",t=>(t.candidate&&Object.defineProperty(t,"candidate",{value:new e.RTCIceCandidate(t.candidate),writable:"false"}),t))}function ey(e){!e.RTCIceCandidate||e.RTCIceCandidate&&"relayProtocol"in e.RTCIceCandidate.prototype||d(e,"icecandidate",e=>{if(e.candidate){let n=t(ef).parseCandidate(e.candidate.candidate);"relay"===n.type&&(e.candidate.relayProtocol=({0:"tls",1:"tcp",2:"udp"})[n.priority>>24])}return e})}function e_(e,n){if(!e.RTCPeerConnection)return;"sctp"in e.RTCPeerConnection.prototype||Object.defineProperty(e.RTCPeerConnection.prototype,"sctp",{get(){return void 0===this._sctp?null:this._sctp}});let r=function(e){if(!e||!e.sdp)return!1;let n=t(ef).splitSections(e.sdp);return n.shift(),n.some(e=>{let n=t(ef).parseMLine(e);return n&&"application"===n.kind&&-1!==n.protocol.indexOf("SCTP")})},i=function(e){let t=e.sdp.match(/mozilla...THIS_IS_SDPARTA-(\d+)/);if(null===t||t.length<2)return -1;let n=parseInt(t[1],10);return n!=n?-1:n},o=function(e){let t=65536;return"firefox"===n.browser&&(t=n.version<57?-1===e?16384:2147483637:n.version<60?57===n.version?65535:65536:2147483637),t},s=function(e,r){let i=65536;"firefox"===n.browser&&57===n.version&&(i=65535);let o=t(ef).matchPrefix(e.sdp,"a=max-message-size:");return o.length>0?i=parseInt(o[0].substring(19),10):"firefox"===n.browser&&-1!==r&&(i=2147483637),i},a=e.RTCPeerConnection.prototype.setRemoteDescription;e.RTCPeerConnection.prototype.setRemoteDescription=function(){if(this._sctp=null,"chrome"===n.browser&&n.version>=76){let{sdpSemantics:e}=this.getConfiguration();"plan-b"===e&&Object.defineProperty(this,"sctp",{get(){return void 0===this._sctp?null:this._sctp},enumerable:!0,configurable:!0})}if(r(arguments[0])){let e;let t=i(arguments[0]),n=o(t),r=s(arguments[0],t);e=0===n&&0===r?Number.POSITIVE_INFINITY:0===n||0===r?Math.max(n,r):Math.min(n,r);let a={};Object.defineProperty(a,"maxMessageSize",{get:()=>e}),this._sctp=a}return a.apply(this,arguments)}}function eC(e){if(!(e.RTCPeerConnection&&"createDataChannel"in e.RTCPeerConnection.prototype))return;function t(e,t){let n=e.send;e.send=function(){let r=arguments[0],i=r.length||r.size||r.byteLength;if("open"===e.readyState&&t.sctp&&i>t.sctp.maxMessageSize)throw TypeError("Message too large (can send a maximum of "+t.sctp.maxMessageSize+" bytes)");return n.apply(e,arguments)}}let n=e.RTCPeerConnection.prototype.createDataChannel;e.RTCPeerConnection.prototype.createDataChannel=function(){let e=n.apply(this,arguments);return t(e,this),e},d(e,"datachannel",e=>(t(e.channel,e.target),e))}function eb(e){if(!e.RTCPeerConnection||"connectionState"in e.RTCPeerConnection.prototype)return;let t=e.RTCPeerConnection.prototype;Object.defineProperty(t,"connectionState",{get(){return({completed:"connected",checking:"connecting"})[this.iceConnectionState]||this.iceConnectionState},enumerable:!0,configurable:!0}),Object.defineProperty(t,"onconnectionstatechange",{get(){return this._onconnectionstatechange||null},set(e){this._onconnectionstatechange&&(this.removeEventListener("connectionstatechange",this._onconnectionstatechange),delete this._onconnectionstatechange),e&&this.addEventListener("connectionstatechange",this._onconnectionstatechange=e)},enumerable:!0,configurable:!0}),["setLocalDescription","setRemoteDescription"].forEach(e=>{let n=t[e];t[e]=function(){return this._connectionstatechangepoly||(this._connectionstatechangepoly=e=>{let t=e.target;if(t._lastConnectionState!==t.connectionState){t._lastConnectionState=t.connectionState;let n=new Event("connectionstatechange",e);t.dispatchEvent(n)}return e},this.addEventListener("iceconnectionstatechange",this._connectionstatechangepoly)),n.apply(this,arguments)}})}function ev(e,t){if(!e.RTCPeerConnection||"chrome"===t.browser&&t.version>=71||"safari"===t.browser&&t.version>=605)return;let n=e.RTCPeerConnection.prototype.setRemoteDescription;e.RTCPeerConnection.prototype.setRemoteDescription=function(t){if(t&&t.sdp&&-1!==t.sdp.indexOf("\na=extmap-allow-mixed")){let n=t.sdp.split("\n").filter(e=>"a=extmap-allow-mixed"!==e.trim()).join("\n");e.RTCSessionDescription&&t instanceof e.RTCSessionDescription?arguments[0]=new e.RTCSessionDescription({type:t.type,sdp:n}):t.sdp=n}return n.apply(this,arguments)}}function ek(e,t){if(!(e.RTCPeerConnection&&e.RTCPeerConnection.prototype))return;let n=e.RTCPeerConnection.prototype.addIceCandidate;n&&0!==n.length&&(e.RTCPeerConnection.prototype.addIceCandidate=function(){return arguments[0]?("chrome"===t.browser&&t.version<78||"firefox"===t.browser&&t.version<68||"safari"===t.browser)&&arguments[0]&&""===arguments[0].candidate?Promise.resolve():n.apply(this,arguments):(arguments[1]&&arguments[1].apply(null),Promise.resolve())})}function eT(e,t){if(!(e.RTCPeerConnection&&e.RTCPeerConnection.prototype))return;let n=e.RTCPeerConnection.prototype.setLocalDescription;n&&0!==n.length&&(e.RTCPeerConnection.prototype.setLocalDescription=function(){let e=arguments[0]||{};if("object"!=typeof e||e.type&&e.sdp)return n.apply(this,arguments);if(!(e={type:e.type,sdp:e.sdp}).type)switch(this.signalingState){case"stable":case"have-local-offer":case"have-remote-pranswer":e.type="offer";break;default:e.type="answer"}return e.sdp||"offer"!==e.type&&"answer"!==e.type?n.apply(this,[e]):("offer"===e.type?this.createOffer:this.createAnswer).apply(this).then(e=>n.apply(this,[e]))})}em.generateIdentifier=function(){return Math.random().toString(36).substring(2,12)},em.localCName=em.generateIdentifier(),em.splitLines=function(e){return e.trim().split("\n").map(e=>e.trim())},em.splitSections=function(e){return e.split("\nm=").map((e,t)=>(t>0?"m="+e:e).trim()+"\r\n")},em.getDescription=function(e){let t=em.splitSections(e);return t&&t[0]},em.getMediaSections=function(e){let t=em.splitSections(e);return t.shift(),t},em.matchPrefix=function(e,t){return em.splitLines(e).filter(e=>0===e.indexOf(t))},em.parseCandidate=function(e){let t;let n={foundation:(t=0===e.indexOf("a=candidate:")?e.substring(12).split(" "):e.substring(10).split(" "))[0],component:{1:"rtp",2:"rtcp"}[t[1]]||t[1],protocol:t[2].toLowerCase(),priority:parseInt(t[3],10),ip:t[4],address:t[4],port:parseInt(t[5],10),type:t[7]};for(let e=8;e<t.length;e+=2)switch(t[e]){case"raddr":n.relatedAddress=t[e+1];break;case"rport":n.relatedPort=parseInt(t[e+1],10);break;case"tcptype":n.tcpType=t[e+1];break;case"ufrag":n.ufrag=t[e+1],n.usernameFragment=t[e+1];break;default:void 0===n[t[e]]&&(n[t[e]]=t[e+1])}return n},em.writeCandidate=function(e){let t=[];t.push(e.foundation);let n=e.component;"rtp"===n?t.push(1):"rtcp"===n?t.push(2):t.push(n),t.push(e.protocol.toUpperCase()),t.push(e.priority),t.push(e.address||e.ip),t.push(e.port);let r=e.type;return t.push("typ"),t.push(r),"host"!==r&&e.relatedAddress&&e.relatedPort&&(t.push("raddr"),t.push(e.relatedAddress),t.push("rport"),t.push(e.relatedPort)),e.tcpType&&"tcp"===e.protocol.toLowerCase()&&(t.push("tcptype"),t.push(e.tcpType)),(e.usernameFragment||e.ufrag)&&(t.push("ufrag"),t.push(e.usernameFragment||e.ufrag)),"candidate:"+t.join(" ")},em.parseIceOptions=function(e){return e.substring(14).split(" ")},em.parseRtpMap=function(e){let t=e.substring(9).split(" "),n={payloadType:parseInt(t.shift(),10)};return t=t[0].split("/"),n.name=t[0],n.clockRate=parseInt(t[1],10),n.channels=3===t.length?parseInt(t[2],10):1,n.numChannels=n.channels,n},em.writeRtpMap=function(e){let t=e.payloadType;void 0!==e.preferredPayloadType&&(t=e.preferredPayloadType);let n=e.channels||e.numChannels||1;return"a=rtpmap:"+t+" "+e.name+"/"+e.clockRate+(1!==n?"/"+n:"")+"\r\n"},em.parseExtmap=function(e){let t=e.substring(9).split(" ");return{id:parseInt(t[0],10),direction:t[0].indexOf("/")>0?t[0].split("/")[1]:"sendrecv",uri:t[1],attributes:t.slice(2).join(" ")}},em.writeExtmap=function(e){return"a=extmap:"+(e.id||e.preferredId)+(e.direction&&"sendrecv"!==e.direction?"/"+e.direction:"")+" "+e.uri+(e.attributes?" "+e.attributes:"")+"\r\n"},em.parseFmtp=function(e){let t;let n={},r=e.substring(e.indexOf(" ")+1).split(";");for(let e=0;e<r.length;e++)n[(t=r[e].trim().split("="))[0].trim()]=t[1];return n},em.writeFmtp=function(e){let t="",n=e.payloadType;if(void 0!==e.preferredPayloadType&&(n=e.preferredPayloadType),e.parameters&&Object.keys(e.parameters).length){let r=[];Object.keys(e.parameters).forEach(t=>{void 0!==e.parameters[t]?r.push(t+"="+e.parameters[t]):r.push(t)}),t+="a=fmtp:"+n+" "+r.join(";")+"\r\n"}return t},em.parseRtcpFb=function(e){let t=e.substring(e.indexOf(" ")+1).split(" ");return{type:t.shift(),parameter:t.join(" ")}},em.writeRtcpFb=function(e){let t="",n=e.payloadType;return void 0!==e.preferredPayloadType&&(n=e.preferredPayloadType),e.rtcpFeedback&&e.rtcpFeedback.length&&e.rtcpFeedback.forEach(e=>{t+="a=rtcp-fb:"+n+" "+e.type+(e.parameter&&e.parameter.length?" "+e.parameter:"")+"\r\n"}),t},em.parseSsrcMedia=function(e){let t=e.indexOf(" "),n={ssrc:parseInt(e.substring(7,t),10)},r=e.indexOf(":",t);return r>-1?(n.attribute=e.substring(t+1,r),n.value=e.substring(r+1)):n.attribute=e.substring(t+1),n},em.parseSsrcGroup=function(e){let t=e.substring(13).split(" ");return{semantics:t.shift(),ssrcs:t.map(e=>parseInt(e,10))}},em.getMid=function(e){let t=em.matchPrefix(e,"a=mid:")[0];if(t)return t.substring(6)},em.parseFingerprint=function(e){let t=e.substring(14).split(" ");return{algorithm:t[0].toLowerCase(),value:t[1].toUpperCase()}},em.getDtlsParameters=function(e,t){return{role:"auto",fingerprints:em.matchPrefix(e+t,"a=fingerprint:").map(em.parseFingerprint)}},em.writeDtlsParameters=function(e,t){let n="a=setup:"+t+"\r\n";return e.fingerprints.forEach(e=>{n+="a=fingerprint:"+e.algorithm+" "+e.value+"\r\n"}),n},em.parseCryptoLine=function(e){let t=e.substring(9).split(" ");return{tag:parseInt(t[0],10),cryptoSuite:t[1],keyParams:t[2],sessionParams:t.slice(3)}},em.writeCryptoLine=function(e){return"a=crypto:"+e.tag+" "+e.cryptoSuite+" "+("object"==typeof e.keyParams?em.writeCryptoKeyParams(e.keyParams):e.keyParams)+(e.sessionParams?" "+e.sessionParams.join(" "):"")+"\r\n"},em.parseCryptoKeyParams=function(e){if(0!==e.indexOf("inline:"))return null;let t=e.substring(7).split("|");return{keyMethod:"inline",keySalt:t[0],lifeTime:t[1],mkiValue:t[2]?t[2].split(":")[0]:void 0,mkiLength:t[2]?t[2].split(":")[1]:void 0}},em.writeCryptoKeyParams=function(e){return e.keyMethod+":"+e.keySalt+(e.lifeTime?"|"+e.lifeTime:"")+(e.mkiValue&&e.mkiLength?"|"+e.mkiValue+":"+e.mkiLength:"")},em.getCryptoParameters=function(e,t){return em.matchPrefix(e+t,"a=crypto:").map(em.parseCryptoLine)},em.getIceParameters=function(e,t){let n=em.matchPrefix(e+t,"a=ice-ufrag:")[0],r=em.matchPrefix(e+t,"a=ice-pwd:")[0];return n&&r?{usernameFragment:n.substring(12),password:r.substring(10)}:null},em.writeIceParameters=function(e){let t="a=ice-ufrag:"+e.usernameFragment+"\r\na=ice-pwd:"+e.password+"\r\n";return e.iceLite&&(t+="a=ice-lite\r\n"),t},em.parseRtpParameters=function(e){let t={codecs:[],headerExtensions:[],fecMechanisms:[],rtcp:[]},n=em.splitLines(e)[0].split(" ");t.profile=n[2];for(let r=3;r<n.length;r++){let i=n[r],o=em.matchPrefix(e,"a=rtpmap:"+i+" ")[0];if(o){let n=em.parseRtpMap(o),r=em.matchPrefix(e,"a=fmtp:"+i+" ");switch(n.parameters=r.length?em.parseFmtp(r[0]):{},n.rtcpFeedback=em.matchPrefix(e,"a=rtcp-fb:"+i+" ").map(em.parseRtcpFb),t.codecs.push(n),n.name.toUpperCase()){case"RED":case"ULPFEC":t.fecMechanisms.push(n.name.toUpperCase())}}}em.matchPrefix(e,"a=extmap:").forEach(e=>{t.headerExtensions.push(em.parseExtmap(e))});let r=em.matchPrefix(e,"a=rtcp-fb:* ").map(em.parseRtcpFb);return t.codecs.forEach(e=>{r.forEach(t=>{e.rtcpFeedback.find(e=>e.type===t.type&&e.parameter===t.parameter)||e.rtcpFeedback.push(t)})}),t},em.writeRtpDescription=function(e,t){let n="";n+="m="+e+" "+(t.codecs.length>0?"9":"0")+" "+(t.profile||"UDP/TLS/RTP/SAVPF")+" "+t.codecs.map(e=>void 0!==e.preferredPayloadType?e.preferredPayloadType:e.payloadType).join(" ")+"\r\nc=IN IP4 0.0.0.0\r\na=rtcp:9 IN IP4 0.0.0.0\r\n",t.codecs.forEach(e=>{n+=em.writeRtpMap(e)+em.writeFmtp(e)+em.writeRtcpFb(e)});let r=0;return t.codecs.forEach(e=>{e.maxptime>r&&(r=e.maxptime)}),r>0&&(n+="a=maxptime:"+r+"\r\n"),t.headerExtensions&&t.headerExtensions.forEach(e=>{n+=em.writeExtmap(e)}),n},em.parseRtpEncodingParameters=function(e){let t;let n=[],r=em.parseRtpParameters(e),i=-1!==r.fecMechanisms.indexOf("RED"),o=-1!==r.fecMechanisms.indexOf("ULPFEC"),s=em.matchPrefix(e,"a=ssrc:").map(e=>em.parseSsrcMedia(e)).filter(e=>"cname"===e.attribute),a=s.length>0&&s[0].ssrc,c=em.matchPrefix(e,"a=ssrc-group:FID").map(e=>e.substring(17).split(" ").map(e=>parseInt(e,10)));c.length>0&&c[0].length>1&&c[0][0]===a&&(t=c[0][1]),r.codecs.forEach(e=>{if("RTX"===e.name.toUpperCase()&&e.parameters.apt){let r={ssrc:a,codecPayloadType:parseInt(e.parameters.apt,10)};a&&t&&(r.rtx={ssrc:t}),n.push(r),i&&((r=JSON.parse(JSON.stringify(r))).fec={ssrc:a,mechanism:o?"red+ulpfec":"red"},n.push(r))}}),0===n.length&&a&&n.push({ssrc:a});let l=em.matchPrefix(e,"b=");return l.length&&(l=0===l[0].indexOf("b=TIAS:")?parseInt(l[0].substring(7),10):0===l[0].indexOf("b=AS:")?950*parseInt(l[0].substring(5),10)-16e3:void 0,n.forEach(e=>{e.maxBitrate=l})),n},em.parseRtcpParameters=function(e){let t={},n=em.matchPrefix(e,"a=ssrc:").map(e=>em.parseSsrcMedia(e)).filter(e=>"cname"===e.attribute)[0];n&&(t.cname=n.value,t.ssrc=n.ssrc);let r=em.matchPrefix(e,"a=rtcp-rsize");t.reducedSize=r.length>0,t.compound=0===r.length;let i=em.matchPrefix(e,"a=rtcp-mux");return t.mux=i.length>0,t},em.writeRtcpParameters=function(e){let t="";return e.reducedSize&&(t+="a=rtcp-rsize\r\n"),e.mux&&(t+="a=rtcp-mux\r\n"),void 0!==e.ssrc&&e.cname&&(t+="a=ssrc:"+e.ssrc+" cname:"+e.cname+"\r\n"),t},em.parseMsid=function(e){let t;let n=em.matchPrefix(e,"a=msid:");if(1===n.length)return{stream:(t=n[0].substring(7).split(" "))[0],track:t[1]};let r=em.matchPrefix(e,"a=ssrc:").map(e=>em.parseSsrcMedia(e)).filter(e=>"msid"===e.attribute);if(r.length>0)return{stream:(t=r[0].value.split(" "))[0],track:t[1]}},em.parseSctpDescription=function(e){let t;let n=em.parseMLine(e),r=em.matchPrefix(e,"a=max-message-size:");r.length>0&&(t=parseInt(r[0].substring(19),10)),isNaN(t)&&(t=65536);let i=em.matchPrefix(e,"a=sctp-port:");if(i.length>0)return{port:parseInt(i[0].substring(12),10),protocol:n.fmt,maxMessageSize:t};let o=em.matchPrefix(e,"a=sctpmap:");if(o.length>0){let e=o[0].substring(10).split(" ");return{port:parseInt(e[0],10),protocol:e[1],maxMessageSize:t}}},em.writeSctpDescription=function(e,t){let n=[];return n="DTLS/SCTP"!==e.protocol?["m="+e.kind+" 9 "+e.protocol+" "+t.protocol+"\r\n","c=IN IP4 0.0.0.0\r\n","a=sctp-port:"+t.port+"\r\n"]:["m="+e.kind+" 9 "+e.protocol+" "+t.port+"\r\n","c=IN IP4 0.0.0.0\r\n","a=sctpmap:"+t.port+" "+t.protocol+" 65535\r\n"],void 0!==t.maxMessageSize&&n.push("a=max-message-size:"+t.maxMessageSize+"\r\n"),n.join("")},em.generateSessionId=function(){return Math.random().toString().substr(2,22)},em.writeSessionBoilerplate=function(e,t,n){return"v=0\r\no="+(n||"thisisadapterortc")+" "+(e||em.generateSessionId())+" "+(void 0!==t?t:2)+" IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"},em.getDirection=function(e,t){let n=em.splitLines(e);for(let e=0;e<n.length;e++)switch(n[e]){case"a=sendrecv":case"a=sendonly":case"a=recvonly":case"a=inactive":return n[e].substring(2)}return t?em.getDirection(t):"sendrecv"},em.getKind=function(e){return em.splitLines(e)[0].split(" ")[0].substring(2)},em.isRejected=function(e){return"0"===e.split(" ",2)[1]},em.parseMLine=function(e){let t=em.splitLines(e)[0].substring(2).split(" ");return{kind:t[0],port:parseInt(t[1],10),protocol:t[2],fmt:t.slice(3).join(" ")}},em.parseOLine=function(e){let t=em.matchPrefix(e,"o=")[0].substring(2).split(" ");return{username:t[0],sessionId:t[1],sessionVersion:parseInt(t[2],10),netType:t[3],addressType:t[4],address:t[5]}},em.isValidSDP=function(e){if("string"!=typeof e||0===e.length)return!1;let t=em.splitLines(e);for(let e=0;e<t.length;e++)if(t[e].length<2||"="!==t[e].charAt(1))return!1;return!0},ef=em;let eS=function({window:e}={},t={shimChrome:!0,shimFirefox:!0,shimSafari:!0}){let n=function(e){let t={browser:null,version:null};if(void 0===e||!e.navigator||!e.navigator.userAgent)return t.browser="Not a browser.",t;let{navigator:n}=e;if(n.userAgentData&&n.userAgentData.brands){let e=n.userAgentData.brands.find(e=>"Chromium"===e.brand);if(e)return{browser:"chrome",version:parseInt(e.version,10)}}return n.mozGetUserMedia?(t.browser="firefox",t.version=p(n.userAgent,/Firefox\/(\d+)\./,1)):n.webkitGetUserMedia||!1===e.isSecureContext&&e.webkitRTCPeerConnection?(t.browser="chrome",t.version=p(n.userAgent,/Chrom(e|ium)\/(\d+)\./,2)):e.RTCPeerConnection&&n.userAgent.match(/AppleWebKit\/(\d+)\./)?(t.browser="safari",t.version=p(n.userAgent,/AppleWebKit\/(\d+)\./,1),t.supportsUnifiedPlan=e.RTCRtpTransceiver&&"currentDirection"in e.RTCRtpTransceiver.prototype):t.browser="Not a supported browser.",t}(e),r={browserDetails:n,commonShim:eu,extractVersion:p,disableLog:h,disableWarnings:u,sdp:ef};switch(n.browser){case"chrome":if(!j||!j.shimPeerConnection||!t.shimChrome){f("Chrome shim is not included in this adapter release.");break}if(null===n.version){f("Chrome shim can not determine version, not shimming.");break}f("adapter.js shimming chrome."),r.browserShim=j,ek(e,n),eT(e,n),j.shimGetUserMedia(e,n),j.shimMediaStream(e,n),j.shimPeerConnection(e,n),j.shimOnTrack(e,n),j.shimAddTrackRemoveTrack(e,n),j.shimGetSendersWithDtmf(e,n),j.shimSenderReceiverGetStats(e,n),j.fixNegotiationNeeded(e,n),eg(e,n),ey(e,n),eb(e,n),e_(e,n),eC(e,n),ev(e,n);break;case"firefox":if(!V||!V.shimPeerConnection||!t.shimFirefox){f("Firefox shim is not included in this adapter release.");break}f("adapter.js shimming firefox."),r.browserShim=V,ek(e,n),eT(e,n),V.shimGetUserMedia(e,n),V.shimPeerConnection(e,n),V.shimOnTrack(e,n),V.shimRemoveStream(e,n),V.shimSenderGetStats(e,n),V.shimReceiverGetStats(e,n),V.shimRTCDataChannel(e,n),V.shimAddTransceiver(e,n),V.shimGetParameters(e,n),V.shimCreateOffer(e,n),V.shimCreateAnswer(e,n),eg(e,n),eb(e,n),e_(e,n),eC(e,n);break;case"safari":if(!er||!t.shimSafari){f("Safari shim is not included in this adapter release.");break}f("adapter.js shimming safari."),r.browserShim=er,ek(e,n),eT(e,n),er.shimRTCIceServerUrls(e,n),er.shimCreateOfferLegacy(e,n),er.shimCallbacksAPI(e,n),er.shimLocalStreamsAPI(e,n),er.shimRemoteStreamsAPI(e,n),er.shimTrackEventTransceiver(e,n),er.shimGetUserMedia(e,n),er.shimAudioContext(e,n),eg(e,n),ey(e,n),e_(e,n),eC(e,n),ev(e,n);break;default:f("Unsupported browser!")}return r}({window:"undefined"==typeof window?void 0:window}),eR=eS.default||eS,eP=new class{isWebRTCSupported(){return"undefined"!=typeof RTCPeerConnection}isBrowserSupported(){let e=this.getBrowser(),t=this.getVersion();return!!this.supportedBrowsers.includes(e)&&("chrome"===e?t>=this.minChromeVersion:"firefox"===e?t>=this.minFirefoxVersion:"safari"===e&&!this.isIOS&&t>=this.minSafariVersion)}getBrowser(){return eR.browserDetails.browser}getVersion(){return eR.browserDetails.version||0}isUnifiedPlanSupported(){let e;let t=this.getBrowser(),n=eR.browserDetails.version||0;if("chrome"===t&&n<this.minChromeVersion)return!1;if("firefox"===t&&n>=this.minFirefoxVersion)return!0;if(!window.RTCRtpTransceiver||!("currentDirection"in RTCRtpTransceiver.prototype))return!1;let r=!1;try{(e=new RTCPeerConnection).addTransceiver("audio"),r=!0}catch(e){}finally{e&&e.close()}return r}toString(){return`Supports:
+    browser:${this.getBrowser()}
+    version:${this.getVersion()}
+    isIOS:${this.isIOS}
+    isWebRTCSupported:${this.isWebRTCSupported()}
+    isBrowserSupported:${this.isBrowserSupported()}
+    isUnifiedPlanSupported:${this.isUnifiedPlanSupported()}`}constructor(){this.isIOS="undefined"!=typeof navigator&&["iPad","iPhone","iPod"].includes(navigator.platform),this.supportedBrowsers=["firefox","chrome","safari"],this.minFirefoxVersion=59,this.minChromeVersion=72,this.minSafariVersion=605}},ew=e=>!e||/^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/.test(e),eE=()=>Math.random().toString(36).slice(2),eD={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],sdpSemantics:"unified-plan"},ex=new class extends n{noop(){}blobToArrayBuffer(e,t){let n=new FileReader;return n.onload=function(e){e.target&&t(e.target.result)},n.readAsArrayBuffer(e),n}binaryStringToArrayBuffer(e){let t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=255&e.charCodeAt(n);return t.buffer}isSecure(){return"https:"===location.protocol}constructor(...e){super(...e),this.CLOUD_HOST="0.peerjs.com",this.CLOUD_PORT=443,this.chunkedBrowsers={Chrome:1,chrome:1},this.defaultConfig=eD,this.browser=eP.getBrowser(),this.browserVersion=eP.getVersion(),this.pack=o,this.unpack=i,this.supports=function(){let e;let t={browser:eP.isBrowserSupported(),webRTC:eP.isWebRTCSupported(),audioVideo:!1,data:!1,binaryBlob:!1,reliable:!1};if(!t.webRTC)return t;try{let n;e=new RTCPeerConnection(eD),t.audioVideo=!0;try{n=e.createDataChannel("_PEERJSTEST",{ordered:!0}),t.data=!0,t.reliable=!!n.ordered;try{n.binaryType="blob",t.binaryBlob=!eP.isIOS}catch(e){}}catch(e){}finally{n&&n.close()}}catch(e){}finally{e&&e.close()}return t}(),this.validateId=ew,this.randomToken=eE}};(_=P||(P={}))[_.Disabled=0]="Disabled",_[_.Errors=1]="Errors",_[_.Warnings=2]="Warnings",_[_.All=3]="All";var eI=new class{get logLevel(){return this._logLevel}set logLevel(e){this._logLevel=e}log(...e){this._logLevel>=3&&this._print(3,...e)}warn(...e){this._logLevel>=2&&this._print(2,...e)}error(...e){this._logLevel>=1&&this._print(1,...e)}setLogFunction(e){this._print=e}_print(e,...t){let n=["PeerJS: ",...t];for(let e in n)n[e]instanceof Error&&(n[e]="("+n[e].name+") "+n[e].message);e>=3?console.log(...n):e>=2?console.warn("WARNING",...n):e>=1&&console.error("ERROR",...n)}constructor(){this._logLevel=0}},eM={},eO=Object.prototype.hasOwnProperty,ej="~";function eL(){}function eA(e,t,n){this.fn=e,this.context=t,this.once=n||!1}function eB(e,t,n,r,i){if("function"!=typeof n)throw TypeError("The listener must be a function");var o=new eA(n,r||e,i),s=ej?ej+t:t;return e._events[s]?e._events[s].fn?e._events[s]=[e._events[s],o]:e._events[s].push(o):(e._events[s]=o,e._eventsCount++),e}function eF(e,t){0==--e._eventsCount?e._events=new eL:delete e._events[t]}function eU(){this._events=new eL,this._eventsCount=0}Object.create&&(eL.prototype=Object.create(null),new eL().__proto__||(ej=!1)),eU.prototype.eventNames=function(){var e,t,n=[];if(0===this._eventsCount)return n;for(t in e=this._events)eO.call(e,t)&&n.push(ej?t.slice(1):t);return Object.getOwnPropertySymbols?n.concat(Object.getOwnPropertySymbols(e)):n},eU.prototype.listeners=function(e){var t=ej?ej+e:e,n=this._events[t];if(!n)return[];if(n.fn)return[n.fn];for(var r=0,i=n.length,o=Array(i);r<i;r++)o[r]=n[r].fn;return o},eU.prototype.listenerCount=function(e){var t=ej?ej+e:e,n=this._events[t];return n?n.fn?1:n.length:0},eU.prototype.emit=function(e,t,n,r,i,o){var s=ej?ej+e:e;if(!this._events[s])return!1;var a,c,l=this._events[s],p=arguments.length;if(l.fn){switch(l.once&&this.removeListener(e,l.fn,void 0,!0),p){case 1:return l.fn.call(l.context),!0;case 2:return l.fn.call(l.context,t),!0;case 3:return l.fn.call(l.context,t,n),!0;case 4:return l.fn.call(l.context,t,n,r),!0;case 5:return l.fn.call(l.context,t,n,r,i),!0;case 6:return l.fn.call(l.context,t,n,r,i,o),!0}for(c=1,a=Array(p-1);c<p;c++)a[c-1]=arguments[c];l.fn.apply(l.context,a)}else{var d,h=l.length;for(c=0;c<h;c++)switch(l[c].once&&this.removeListener(e,l[c].fn,void 0,!0),p){case 1:l[c].fn.call(l[c].context);break;case 2:l[c].fn.call(l[c].context,t);break;case 3:l[c].fn.call(l[c].context,t,n);break;case 4:l[c].fn.call(l[c].context,t,n,r);break;default:if(!a)for(d=1,a=Array(p-1);d<p;d++)a[d-1]=arguments[d];l[c].fn.apply(l[c].context,a)}}return!0},eU.prototype.on=function(e,t,n){return eB(this,e,t,n,!1)},eU.prototype.once=function(e,t,n){return eB(this,e,t,n,!0)},eU.prototype.removeListener=function(e,t,n,r){var i=ej?ej+e:e;if(!this._events[i])return this;if(!t)return eF(this,i),this;var o=this._events[i];if(o.fn)o.fn!==t||r&&!o.once||n&&o.context!==n||eF(this,i);else{for(var s=0,a=[],c=o.length;s<c;s++)(o[s].fn!==t||r&&!o[s].once||n&&o[s].context!==n)&&a.push(o[s]);a.length?this._events[i]=1===a.length?a[0]:a:eF(this,i)}return this},eU.prototype.removeAllListeners=function(e){var t;return e?(t=ej?ej+e:e,this._events[t]&&eF(this,t)):(this._events=new eL,this._eventsCount=0),this},eU.prototype.off=eU.prototype.removeListener,eU.prototype.addListener=eU.prototype.on,eU.prefixed=ej,eU.EventEmitter=eU,eM=eU,(C=w||(w={})).Data="data",C.Media="media",(b=E||(E={})).BrowserIncompatible="browser-incompatible",b.Disconnected="disconnected",b.InvalidID="invalid-id",b.InvalidKey="invalid-key",b.Network="network",b.PeerUnavailable="peer-unavailable",b.SslUnavailable="ssl-unavailable",b.ServerError="server-error",b.SocketError="socket-error",b.SocketClosed="socket-closed",b.UnavailableID="unavailable-id",b.WebRTC="webrtc",(v=D||(D={})).NegotiationFailed="negotiation-failed",v.ConnectionClosed="connection-closed",(k=x||(x={})).NotOpenYet="not-open-yet",k.MessageToBig="message-too-big",(T=I||(I={})).Binary="binary",T.BinaryUTF8="binary-utf8",T.JSON="json",T.None="raw",(S=M||(M={})).Message="message",S.Disconnected="disconnected",S.Error="error",S.Close="close",(R=O||(O={})).Heartbeat="HEARTBEAT",R.Candidate="CANDIDATE",R.Offer="OFFER",R.Answer="ANSWER",R.Open="OPEN",R.Error="ERROR",R.IdTaken="ID-TAKEN",R.InvalidKey="INVALID-KEY",R.Leave="LEAVE",R.Expire="EXPIRE";var ez={};ez=JSON.parse('{"name":"peerjs","version":"1.5.4","keywords":["peerjs","webrtc","p2p","rtc"],"description":"PeerJS client","homepage":"https://peerjs.com","bugs":{"url":"https://github.com/peers/peerjs/issues"},"repository":{"type":"git","url":"https://github.com/peers/peerjs"},"license":"MIT","contributors":["Michelle Bu <michelle@michellebu.com>","afrokick <devbyru@gmail.com>","ericz <really.ez@gmail.com>","Jairo <kidandcat@gmail.com>","Jonas Gloning <34194370+jonasgloning@users.noreply.github.com>","Jairo Caro-Accino Viciana <jairo@galax.be>","Carlos Caballero <carlos.caballero.gonzalez@gmail.com>","hc <hheennrryy@gmail.com>","Muhammad Asif <capripio@gmail.com>","PrashoonB <prashoonbhattacharjee@gmail.com>","Harsh Bardhan Mishra <47351025+HarshCasper@users.noreply.github.com>","akotynski <aleksanderkotbury@gmail.com>","lmb <i@lmb.io>","Jairooo <jairocaro@msn.com>","Moritz Stückler <moritz.stueckler@gmail.com>","Simon <crydotsnakegithub@gmail.com>","Denis Lukov <denismassters@gmail.com>","Philipp Hancke <fippo@andyet.net>","Hans Oksendahl <hansoksendahl@gmail.com>","Jess <jessachandler@gmail.com>","khankuan <khankuan@gmail.com>","DUODVK <kurmanov.work@gmail.com>","XiZhao <kwang1imsa@gmail.com>","Matthias Lohr <matthias@lohr.me>","=frank tree <=frnktrb@googlemail.com>","Andre Eckardt <aeckardt@outlook.com>","Chris Cowan <agentme49@gmail.com>","Alex Chuev <alex@chuev.com>","alxnull <alxnull@e.mail.de>","Yemel Jardi <angel.jardi@gmail.com>","Ben Parnell <benjaminparnell.94@gmail.com>","Benny Lichtner <bennlich@gmail.com>","fresheneesz <bitetrudpublic@gmail.com>","bob.barstead@exaptive.com <bob.barstead@exaptive.com>","chandika <chandika@gmail.com>","emersion <contact@emersion.fr>","Christopher Van <cvan@users.noreply.github.com>","eddieherm <edhermoso@gmail.com>","Eduardo Pinho <enet4mikeenet@gmail.com>","Evandro Zanatta <ezanatta@tray.net.br>","Gardner Bickford <gardner@users.noreply.github.com>","Gian Luca <gianluca.cecchi@cynny.com>","PatrickJS <github@gdi2290.com>","jonnyf <github@jonathanfoss.co.uk>","Hizkia Felix <hizkifw@gmail.com>","Hristo Oskov <hristo.oskov@gmail.com>","Isaac Madwed <i.madwed@gmail.com>","Ilya Konanykhin <ilya.konanykhin@gmail.com>","jasonbarry <jasbarry@me.com>","Jonathan Burke <jonathan.burke.1311@googlemail.com>","Josh Hamit <josh.hamit@gmail.com>","Jordan Austin <jrax86@gmail.com>","Joel Wetzell <jwetzell@yahoo.com>","xizhao <kevin.wang@cloudera.com>","Alberto Torres <kungfoobar@gmail.com>","Jonathan Mayol <mayoljonathan@gmail.com>","Jefferson Felix <me@jsfelix.dev>","Rolf Erik Lekang <me@rolflekang.com>","Kevin Mai-Husan Chia <mhchia@users.noreply.github.com>","Pepijn de Vos <pepijndevos@gmail.com>","JooYoung <qkdlql@naver.com>","Tobias Speicher <rootcommander@gmail.com>","Steve Blaurock <sblaurock@gmail.com>","Kyrylo Shegeda <shegeda@ualberta.ca>","Diwank Singh Tomer <singh@diwank.name>","Sören Balko <Soeren.Balko@gmail.com>","Arpit Solanki <solankiarpit1997@gmail.com>","Yuki Ito <yuki@gnnk.net>","Artur Zayats <zag2art@gmail.com>"],"funding":{"type":"opencollective","url":"https://opencollective.com/peer"},"collective":{"type":"opencollective","url":"https://opencollective.com/peer"},"files":["dist/*"],"sideEffects":["lib/global.ts","lib/supports.ts"],"main":"dist/bundler.cjs","module":"dist/bundler.mjs","browser-minified":"dist/peerjs.min.js","browser-unminified":"dist/peerjs.js","browser-minified-msgpack":"dist/serializer.msgpack.mjs","types":"dist/types.d.ts","engines":{"node":">= 14"},"targets":{"types":{"source":"lib/exports.ts"},"main":{"source":"lib/exports.ts","sourceMap":{"inlineSources":true}},"module":{"source":"lib/exports.ts","includeNodeModules":["eventemitter3"],"sourceMap":{"inlineSources":true}},"browser-minified":{"context":"browser","outputFormat":"global","optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-unminified":{"context":"browser","outputFormat":"global","optimize":false,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-minified-msgpack":{"context":"browser","outputFormat":"esmodule","isLibrary":true,"optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 102, safari >= 15"},"source":"lib/dataconnection/StreamConnection/MsgPack.ts"}},"scripts":{"contributors":"git-authors-cli --print=false && prettier --write package.json && git add package.json package-lock.json && git commit -m \\"chore(contributors): update and sort contributors list\\"","check":"tsc --noEmit && tsc -p e2e/tsconfig.json --noEmit","watch":"parcel watch","build":"rm -rf dist && parcel build","prepublishOnly":"npm run build","test":"jest","test:watch":"jest --watch","coverage":"jest --coverage --collectCoverageFrom=\\"./lib/**\\"","format":"prettier --write .","format:check":"prettier --check .","semantic-release":"semantic-release","e2e":"wdio run e2e/wdio.local.conf.ts","e2e:bstack":"wdio run e2e/wdio.bstack.conf.ts"},"devDependencies":{"@parcel/config-default":"^2.9.3","@parcel/packager-ts":"^2.9.3","@parcel/transformer-typescript-tsc":"^2.9.3","@parcel/transformer-typescript-types":"^2.9.3","@semantic-release/changelog":"^6.0.1","@semantic-release/git":"^10.0.1","@swc/core":"^1.3.27","@swc/jest":"^0.2.24","@types/jasmine":"^4.3.4","@wdio/browserstack-service":"^8.11.2","@wdio/cli":"^8.11.2","@wdio/globals":"^8.11.2","@wdio/jasmine-framework":"^8.11.2","@wdio/local-runner":"^8.11.2","@wdio/spec-reporter":"^8.11.2","@wdio/types":"^8.10.4","http-server":"^14.1.1","jest":"^29.3.1","jest-environment-jsdom":"^29.3.1","mock-socket":"^9.0.0","parcel":"^2.9.3","prettier":"^3.0.0","semantic-release":"^21.0.0","ts-node":"^10.9.1","typescript":"^5.0.0","wdio-geckodriver-service":"^5.0.1"},"dependencies":{"@msgpack/msgpack":"^2.8.0","eventemitter3":"^4.0.7","peerjs-js-binarypack":"^2.1.0","webrtc-adapter":"^9.0.0"},"alias":{"process":false,"buffer":false}}');class eN extends eM.EventEmitter{start(e,t){this._id=e;let n=`${this._baseUrl}&id=${e}&token=${t}`;!this._socket&&this._disconnected&&(this._socket=new WebSocket(n+"&version="+ez.version),this._disconnected=!1,this._socket.onmessage=e=>{let t;try{t=JSON.parse(e.data),eI.log("Server message received:",t)}catch(t){eI.log("Invalid server message",e.data);return}this.emit(M.Message,t)},this._socket.onclose=e=>{this._disconnected||(eI.log("Socket closed.",e),this._cleanup(),this._disconnected=!0,this.emit(M.Disconnected))},this._socket.onopen=()=>{this._disconnected||(this._sendQueuedMessages(),eI.log("Socket open"),this._scheduleHeartbeat())})}_scheduleHeartbeat(){this._wsPingTimer=setTimeout(()=>{this._sendHeartbeat()},this.pingInterval)}_sendHeartbeat(){if(!this._wsOpen()){eI.log("Cannot send heartbeat, because socket closed");return}let e=JSON.stringify({type:O.Heartbeat});this._socket.send(e),this._scheduleHeartbeat()}_wsOpen(){return!!this._socket&&1===this._socket.readyState}_sendQueuedMessages(){let e=[...this._messagesQueue];for(let t of(this._messagesQueue=[],e))this.send(t)}send(e){if(this._disconnected)return;if(!this._id){this._messagesQueue.push(e);return}if(!e.type){this.emit(M.Error,"Invalid message");return}if(!this._wsOpen())return;let t=JSON.stringify(e);this._socket.send(t)}close(){this._disconnected||(this._cleanup(),this._disconnected=!0)}_cleanup(){this._socket&&(this._socket.onopen=this._socket.onmessage=this._socket.onclose=null,this._socket.close(),this._socket=void 0),clearTimeout(this._wsPingTimer)}constructor(e,t,n,r,i,o=5e3){super(),this.pingInterval=o,this._disconnected=!0,this._messagesQueue=[],this._baseUrl=(e?"wss://":"ws://")+t+":"+n+r+"peerjs?key="+i}}class e${startConnection(e){let t=this._startPeerConnection();if(this.connection.peerConnection=t,this.connection.type===w.Media&&e._stream&&this._addTracksToConnection(e._stream,t),e.originator){let n=this.connection,r={ordered:!!e.reliable},i=t.createDataChannel(n.label,r);n._initializeDataChannel(i),this._makeOffer()}else this.handleSDP("OFFER",e.sdp)}_startPeerConnection(){eI.log("Creating RTCPeerConnection.");let e=new RTCPeerConnection(this.connection.provider.options.config);return this._setupListeners(e),e}_setupListeners(e){let t=this.connection.peer,n=this.connection.connectionId,r=this.connection.type,i=this.connection.provider;eI.log("Listening for ICE candidates."),e.onicecandidate=e=>{e.candidate&&e.candidate.candidate&&(eI.log(`Received ICE candidates for ${t}:`,e.candidate),i.socket.send({type:O.Candidate,payload:{candidate:e.candidate,type:r,connectionId:n},dst:t}))},e.oniceconnectionstatechange=()=>{switch(e.iceConnectionState){case"failed":eI.log("iceConnectionState is failed, closing connections to "+t),this.connection.emitError(D.NegotiationFailed,"Negotiation of connection to "+t+" failed."),this.connection.close();break;case"closed":eI.log("iceConnectionState is closed, closing connections to "+t),this.connection.emitError(D.ConnectionClosed,"Connection to "+t+" closed."),this.connection.close();break;case"disconnected":eI.log("iceConnectionState changed to disconnected on the connection with "+t);break;case"completed":e.onicecandidate=()=>{}}this.connection.emit("iceStateChanged",e.iceConnectionState)},eI.log("Listening for data channel"),e.ondatachannel=e=>{eI.log("Received data channel");let r=e.channel;i.getConnection(t,n)._initializeDataChannel(r)},eI.log("Listening for remote stream"),e.ontrack=e=>{eI.log("Received remote stream");let r=e.streams[0],o=i.getConnection(t,n);o.type===w.Media&&this._addStreamToMediaConnection(r,o)}}cleanup(){eI.log("Cleaning up PeerConnection to "+this.connection.peer);let e=this.connection.peerConnection;if(!e)return;this.connection.peerConnection=null,e.onicecandidate=e.oniceconnectionstatechange=e.ondatachannel=e.ontrack=()=>{};let t="closed"!==e.signalingState,n=!1,r=this.connection.dataChannel;r&&(n=!!r.readyState&&"closed"!==r.readyState),(t||n)&&e.close()}async _makeOffer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createOffer(this.connection.options.constraints);eI.log("Created offer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),eI.log("Set localDescription:",n,`for:${this.connection.peer}`);let r={sdp:n,type:this.connection.type,connectionId:this.connection.connectionId,metadata:this.connection.metadata};if(this.connection.type===w.Data){let e=this.connection;r={...r,label:e.label,reliable:e.reliable,serialization:e.serialization}}t.socket.send({type:O.Offer,payload:r,dst:this.connection.peer})}catch(e){"OperationError: Failed to set local offer sdp: Called in wrong state: kHaveRemoteOffer"!=e&&(t.emitError(E.WebRTC,e),eI.log("Failed to setLocalDescription, ",e))}}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to createOffer, ",e)}}async _makeAnswer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createAnswer();eI.log("Created answer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),eI.log("Set localDescription:",n,`for:${this.connection.peer}`),t.socket.send({type:O.Answer,payload:{sdp:n,type:this.connection.type,connectionId:this.connection.connectionId},dst:this.connection.peer})}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to setLocalDescription, ",e)}}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to create answer, ",e)}}async handleSDP(e,t){t=new RTCSessionDescription(t);let n=this.connection.peerConnection,r=this.connection.provider;eI.log("Setting remote description",t);try{await n.setRemoteDescription(t),eI.log(`Set remoteDescription:${e} for:${this.connection.peer}`),"OFFER"===e&&await this._makeAnswer()}catch(e){r.emitError(E.WebRTC,e),eI.log("Failed to setRemoteDescription, ",e)}}async handleCandidate(e){eI.log("handleCandidate:",e);try{await this.connection.peerConnection.addIceCandidate(e),eI.log(`Added ICE candidate for:${this.connection.peer}`)}catch(e){this.connection.provider.emitError(E.WebRTC,e),eI.log("Failed to handleCandidate, ",e)}}_addTracksToConnection(e,t){if(eI.log(`add tracks from stream ${e.id} to peer connection`),!t.addTrack)return eI.error("Your browser does't support RTCPeerConnection#addTrack. Ignored.");e.getTracks().forEach(n=>{t.addTrack(n,e)})}_addStreamToMediaConnection(e,t){eI.log(`add stream ${e.id} to media connection ${t.connectionId}`),t.addStream(e)}constructor(e){this.connection=e}}class eJ extends eM.EventEmitter{emitError(e,t){eI.error("Error:",t),this.emit("error",new eV(`${e}`,t))}}class eV extends Error{constructor(e,t){"string"==typeof t?super(t):(super(),Object.assign(this,t)),this.type=e}}class eG extends eJ{get open(){return this._open}constructor(e,t,n){super(),this.peer=e,this.provider=t,this.options=n,this._open=!1,this.metadata=n.metadata}}class eW extends eG{get type(){return w.Media}get localStream(){return this._localStream}get remoteStream(){return this._remoteStream}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{eI.log(`DC#${this.connectionId} dc connection success`),this.emit("willCloseOnRemote")},this.dataChannel.onclose=()=>{eI.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}addStream(e){eI.log("Receiving stream",e),this._remoteStream=e,super.emit("stream",e)}handleMessage(e){let t=e.type,n=e.payload;switch(e.type){case O.Answer:this._negotiator.handleSDP(t,n.sdp),this._open=!0;break;case O.Candidate:this._negotiator.handleCandidate(n.candidate);break;default:eI.warn(`Unrecognized message type:${t} from peer:${this.peer}`)}}answer(e,t={}){if(this._localStream){eI.warn("Local stream already exists on this MediaConnection. Are you answering a call twice?");return}for(let n of(this._localStream=e,t&&t.sdpTransform&&(this.options.sdpTransform=t.sdpTransform),this._negotiator.startConnection({...this.options._payload,_stream:e}),this.provider._getMessages(this.connectionId)))this.handleMessage(n);this._open=!0}close(){this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this._localStream=null,this._remoteStream=null,this.provider&&(this.provider._removeConnection(this),this.provider=null),this.options&&this.options._stream&&(this.options._stream=null),this.open&&(this._open=!1,super.emit("close"))}constructor(e,t,n){super(e,t,n),this._localStream=this.options._stream,this.connectionId=this.options.connectionId||eW.ID_PREFIX+ex.randomToken(),this._negotiator=new e$(this),this._localStream&&this._negotiator.startConnection({_stream:this._localStream,originator:!0})}}eW.ID_PREFIX="mc_";class eH{_buildRequest(e){let t=this._options.secure?"https":"http",{host:n,port:r,path:i,key:o}=this._options,s=new URL(`${t}://${n}:${r}${i}${o}/${e}`);return s.searchParams.set("ts",`${Date.now()}${Math.random()}`),s.searchParams.set("version",ez.version),fetch(s.href,{referrerPolicy:this._options.referrerPolicy})}async retrieveId(){try{let e=await this._buildRequest("id");if(200!==e.status)throw Error(`Error. Status:${e.status}`);return e.text()}catch(t){eI.error("Error retrieving ID",t);let e="";throw"/"===this._options.path&&this._options.host!==ex.CLOUD_HOST&&(e=" If you passed in a `path` to your self-hosted PeerServer, you'll also need to pass in that same path when creating a new Peer."),Error("Could not get an ID from the server."+e)}}async listAllPeers(){try{let e=await this._buildRequest("peers");if(200!==e.status){if(401===e.status){let e="";throw e=this._options.host===ex.CLOUD_HOST?"It looks like you're using the cloud server. You can email team@peerjs.com to enable peer listing for your API key.":"You need to enable `allow_discovery` on your self-hosted PeerServer to use this feature.",Error("It doesn't look like you have permission to list peers IDs. "+e)}throw Error(`Error. Status:${e.status}`)}return e.json()}catch(e){throw eI.error("Error retrieving list peers",e),Error("Could not get list peers from the server."+e)}}constructor(e){this._options=e}}class eY extends eG{get type(){return w.Data}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{eI.log(`DC#${this.connectionId} dc connection success`),this._open=!0,this.emit("open")},this.dataChannel.onmessage=e=>{eI.log(`DC#${this.connectionId} dc onmessage:`,e.data)},this.dataChannel.onclose=()=>{eI.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}close(e){if(e?.flush){this.send({__peerData:{type:"close"}});return}this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this.provider&&(this.provider._removeConnection(this),this.provider=null),this.dataChannel&&(this.dataChannel.onopen=null,this.dataChannel.onmessage=null,this.dataChannel.onclose=null,this.dataChannel=null),this.open&&(this._open=!1,super.emit("close"))}send(e,t=!1){if(!this.open){this.emitError(x.NotOpenYet,"Connection is not open. You should listen for the `open` event before sending messages.");return}return this._send(e,t)}async handleMessage(e){let t=e.payload;switch(e.type){case O.Answer:await this._negotiator.handleSDP(e.type,t.sdp);break;case O.Candidate:await this._negotiator.handleCandidate(t.candidate);break;default:eI.warn("Unrecognized message type:",e.type,"from peer:",this.peer)}}constructor(e,t,n){super(e,t,n),this.connectionId=this.options.connectionId||eY.ID_PREFIX+eE(),this.label=this.options.label||this.connectionId,this.reliable=!!this.options.reliable,this._negotiator=new e$(this),this._negotiator.startConnection(this.options._payload||{originator:!0,reliable:this.reliable})}}eY.ID_PREFIX="dc_",eY.MAX_BUFFERED_AMOUNT=8388608;class eK extends eY{get bufferSize(){return this._bufferSize}_initializeDataChannel(e){super._initializeDataChannel(e),this.dataChannel.binaryType="arraybuffer",this.dataChannel.addEventListener("message",e=>this._handleDataMessage(e))}_bufferedSend(e){(this._buffering||!this._trySend(e))&&(this._buffer.push(e),this._bufferSize=this._buffer.length)}_trySend(e){if(!this.open)return!1;if(this.dataChannel.bufferedAmount>eY.MAX_BUFFERED_AMOUNT)return this._buffering=!0,setTimeout(()=>{this._buffering=!1,this._tryBuffer()},50),!1;try{this.dataChannel.send(e)}catch(e){return eI.error(`DC#:${this.connectionId} Error when sending:`,e),this._buffering=!0,this.close(),!1}return!0}_tryBuffer(){if(!this.open||0===this._buffer.length)return;let e=this._buffer[0];this._trySend(e)&&(this._buffer.shift(),this._bufferSize=this._buffer.length,this._tryBuffer())}close(e){if(e?.flush){this.send({__peerData:{type:"close"}});return}this._buffer=[],this._bufferSize=0,super.close()}constructor(...e){super(...e),this._buffer=[],this._bufferSize=0,this._buffering=!1}}class eX extends eK{close(e){super.close(e),this._chunkedData={}}_handleDataMessage({data:e}){let t=i(e),n=t.__peerData;if(n){if("close"===n.type){this.close();return}this._handleChunk(t);return}this.emit("data",t)}_handleChunk(e){let t=e.__peerData,n=this._chunkedData[t]||{data:[],count:0,total:e.total};if(n.data[e.n]=new Uint8Array(e.data),n.count++,this._chunkedData[t]=n,n.total===n.count){delete this._chunkedData[t];let e=function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.byteLength;return n}(n.data);this._handleDataMessage({data:e})}}_send(e,t){let n=o(e);if(n instanceof Promise)return this._send_blob(n);if(!t&&n.byteLength>this.chunker.chunkedMTU){this._sendChunks(n);return}this._bufferedSend(n)}async _send_blob(e){let t=await e;if(t.byteLength>this.chunker.chunkedMTU){this._sendChunks(t);return}this._bufferedSend(t)}_sendChunks(e){let t=this.chunker.chunk(e);for(let e of(eI.log(`DC#${this.connectionId} Try to send ${t.length} chunks...`),t))this.send(e,!0)}constructor(e,t,r){super(e,t,r),this.chunker=new n,this.serialization=I.Binary,this._chunkedData={}}}class eq extends eK{_handleDataMessage({data:e}){super.emit("data",e)}_send(e,t){this._bufferedSend(e)}constructor(...e){super(...e),this.serialization=I.None}}class eQ extends eK{_handleDataMessage({data:e}){let t=this.parse(this.decoder.decode(e)),n=t.__peerData;if(n&&"close"===n.type){this.close();return}this.emit("data",t)}_send(e,t){let n=this.encoder.encode(this.stringify(e));if(n.byteLength>=ex.chunkedMTU){this.emitError(x.MessageToBig,"Message too big for JSON channel");return}this._bufferedSend(n)}constructor(...e){super(...e),this.serialization=I.JSON,this.encoder=new TextEncoder,this.decoder=new TextDecoder,this.stringify=JSON.stringify,this.parse=JSON.parse}}class eZ extends eJ{get id(){return this._id}get options(){return this._options}get open(){return this._open}get socket(){return this._socket}get connections(){let e=Object.create(null);for(let[t,n]of this._connections)e[t]=n;return e}get destroyed(){return this._destroyed}get disconnected(){return this._disconnected}_createServerConnection(){let e=new eN(this._options.secure,this._options.host,this._options.port,this._options.path,this._options.key,this._options.pingInterval);return e.on(M.Message,e=>{this._handleMessage(e)}),e.on(M.Error,e=>{this._abort(E.SocketError,e)}),e.on(M.Disconnected,()=>{this.disconnected||(this.emitError(E.Network,"Lost connection to server."),this.disconnect())}),e.on(M.Close,()=>{this.disconnected||this._abort(E.SocketClosed,"Underlying socket is already closed.")}),e}_initialize(e){this._id=e,this.socket.start(e,this._options.token)}_handleMessage(e){let t=e.type,n=e.payload,r=e.src;switch(t){case O.Open:this._lastServerId=this.id,this._open=!0,this.emit("open",this.id);break;case O.Error:this._abort(E.ServerError,n.msg);break;case O.IdTaken:this._abort(E.UnavailableID,`ID "${this.id}" is taken`);break;case O.InvalidKey:this._abort(E.InvalidKey,`API KEY "${this._options.key}" is invalid`);break;case O.Leave:eI.log(`Received leave message from ${r}`),this._cleanupPeer(r),this._connections.delete(r);break;case O.Expire:this.emitError(E.PeerUnavailable,`Could not connect to peer ${r}`);break;case O.Offer:{let e=n.connectionId,t=this.getConnection(r,e);if(t&&(t.close(),eI.warn(`Offer received for existing Connection ID:${e}`)),n.type===w.Media){let i=new eW(r,this,{connectionId:e,_payload:n,metadata:n.metadata});t=i,this._addConnection(r,t),this.emit("call",i)}else if(n.type===w.Data){let i=new this._serializers[n.serialization](r,this,{connectionId:e,_payload:n,metadata:n.metadata,label:n.label,serialization:n.serialization,reliable:n.reliable});t=i,this._addConnection(r,t),this.emit("connection",i)}else{eI.warn(`Received malformed connection type:${n.type}`);return}for(let n of this._getMessages(e))t.handleMessage(n);break}default:{if(!n){eI.warn(`You received a malformed message from ${r} of type ${t}`);return}let i=n.connectionId,o=this.getConnection(r,i);o&&o.peerConnection?o.handleMessage(e):i?this._storeMessage(i,e):eI.warn("You received an unrecognized message:",e)}}}_storeMessage(e,t){this._lostMessages.has(e)||this._lostMessages.set(e,[]),this._lostMessages.get(e).push(t)}_getMessages(e){let t=this._lostMessages.get(e);return t?(this._lostMessages.delete(e),t):[]}connect(e,t={}){if(t={serialization:"default",...t},this.disconnected){eI.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect, or call reconnect on this peer if you believe its ID to still be available."),this.emitError(E.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}let n=new this._serializers[t.serialization](e,this,t);return this._addConnection(e,n),n}call(e,t,n={}){if(this.disconnected){eI.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect."),this.emitError(E.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}if(!t){eI.error("To call a peer, you must provide a stream from your browser's `getUserMedia`.");return}let r=new eW(e,this,{...n,_stream:t});return this._addConnection(e,r),r}_addConnection(e,t){eI.log(`add connection ${t.type}:${t.connectionId} to peerId:${e}`),this._connections.has(e)||this._connections.set(e,[]),this._connections.get(e).push(t)}_removeConnection(e){let t=this._connections.get(e.peer);if(t){let n=t.indexOf(e);-1!==n&&t.splice(n,1)}this._lostMessages.delete(e.connectionId)}getConnection(e,t){let n=this._connections.get(e);if(!n)return null;for(let e of n)if(e.connectionId===t)return e;return null}_delayedAbort(e,t){setTimeout(()=>{this._abort(e,t)},0)}_abort(e,t){eI.error("Aborting!"),this.emitError(e,t),this._lastServerId?this.disconnect():this.destroy()}destroy(){this.destroyed||(eI.log(`Destroy peer with ID:${this.id}`),this.disconnect(),this._cleanup(),this._destroyed=!0,this.emit("close"))}_cleanup(){for(let e of this._connections.keys())this._cleanupPeer(e),this._connections.delete(e);this.socket.removeAllListeners()}_cleanupPeer(e){let t=this._connections.get(e);if(t)for(let e of t)e.close()}disconnect(){if(this.disconnected)return;let e=this.id;eI.log(`Disconnect peer with ID:${e}`),this._disconnected=!0,this._open=!1,this.socket.close(),this._lastServerId=e,this._id=null,this.emit("disconnected",e)}reconnect(){if(this.disconnected&&!this.destroyed)eI.log(`Attempting reconnection to server with ID ${this._lastServerId}`),this._disconnected=!1,this._initialize(this._lastServerId);else if(this.destroyed)throw Error("This peer cannot reconnect to the server. It has already been destroyed.");else if(this.disconnected||this.open)throw Error(`Peer ${this.id} cannot reconnect because it is not disconnected from the server!`);else eI.error("In a hurry? We're still trying to make the initial connection!")}listAllPeers(e=e=>{}){this._api.listAllPeers().then(t=>e(t)).catch(e=>this._abort(E.ServerError,e))}constructor(e,t){let n;if(super(),this._serializers={raw:eq,json:eQ,binary:eX,"binary-utf8":eX,default:eX},this._id=null,this._lastServerId=null,this._destroyed=!1,this._disconnected=!1,this._open=!1,this._connections=new Map,this._lostMessages=new Map,e&&e.constructor==Object?t=e:e&&(n=e.toString()),t={debug:0,host:ex.CLOUD_HOST,port:ex.CLOUD_PORT,path:"/",key:eZ.DEFAULT_KEY,token:ex.randomToken(),config:ex.defaultConfig,referrerPolicy:"strict-origin-when-cross-origin",serializers:{},...t},this._options=t,this._serializers={...this._serializers,...this.options.serializers},"/"===this._options.host&&(this._options.host=window.location.hostname),this._options.path&&("/"!==this._options.path[0]&&(this._options.path="/"+this._options.path),"/"!==this._options.path[this._options.path.length-1]&&(this._options.path+="/")),void 0===this._options.secure&&this._options.host!==ex.CLOUD_HOST?this._options.secure=ex.isSecure():this._options.host==ex.CLOUD_HOST&&(this._options.secure=!0),this._options.logFunction&&eI.setLogFunction(this._options.logFunction),eI.logLevel=this._options.debug||0,this._api=new eH(t),this._socket=this._createServerConnection(),!ex.supports.audioVideo&&!ex.supports.data){this._delayedAbort(E.BrowserIncompatible,"The current browser does not support WebRTC");return}if(n&&!ex.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);return}n?this._initialize(n):this._api.retrieveId().then(e=>this._initialize(e)).catch(e=>this._abort(E.ServerError,e))}}eZ.DEFAULT_KEY="peerjs",window.peerjs={Peer:eZ,util:ex},window.Peer=eZ})();
+</script>
+<script>window.KKNet=(function(){
+  const PFX='kancakosusu-v1-',ABC='ABCDEFGHJKLMNPRSTUVYZ23456789';
+  const opts=()=>Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}},window.KK_PEER_OPTS||{});
+  let peer=null,conns={},isHost=false,me=null,pm={},subs=[],csubs=[],connected=false,hostConn=null,cb=null,box=null,code='';
+  const snap=()=>Object.values(pm).map(p=>Object.freeze({peer:p.peer,kind:'viewer',presence:p.presence,updatedAt:p.updatedAt,isMe:p.peer===me,sameTab:p.peer===me,guest:false,by:null}));
+  const fire=()=>{const s=snap();for(const f of subs){try{f({peers:s,joined:[],left:[],updated:[]})}catch(e){}}};
+  const setC=c=>{connected=c;for(const f of csubs){try{f(c)}catch(e){}}};
+  const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch(e){}};
+  const okP=p=>p&&typeof p==='object'&&!Array.isArray(p)&&JSON.stringify(p).length<6000;
+  function api(){return{
+    onPeers(f){subs.push(f);setTimeout(()=>f({peers:snap(),joined:[],left:[],updated:[]}),0);return()=>{}},
+    onConnection(f){csubs.push(f);setTimeout(()=>f(connected),0);return()=>{}},
+    connected:()=>connected,peers:snap,
+    presence:async patch=>{const cur=pm[me]?pm[me].presence:{};const p=Object.assign({},cur,patch);for(const k in patch)if(patch[k]===null)delete p[k];
+      pm[me]={peer:me,presence:p,updatedAt:Date.now()};fire();const m={t:'p',id:me,p};
+      if(isHost){for(const id in conns)send(conns[id],m)}else send(hostConn,m)}
+  }}
+  function reset(){try{peer&&peer.destroy()}catch(e){}peer=null;conns={};isHost=false;me=null;pm={};hostConn=null;code='';setC(false)}
+  function status(t,err){const s=box.querySelector('.ns');s.textContent=t;s.style.color=err?'#ff6b9a':'#cfe3ff'}
+  function view(mode){
+    box.querySelector('.nf').style.display=mode==='form'?'grid':'none';
+    box.querySelector('.nc').style.display=mode==='room'?'grid':'none';
+    if(mode==='room'){box.querySelector('.code').textContent=code;box.querySelector('.who').textContent=isHost?'Kurucu sensin. Bu kodu arkadaşlarına gönder: bu sayfayı açıp "Katıl"a yazsınlar.':'Odaya bağlandın. Kurucunun turu başlatmasını bekle.'}
+  }
+  function host(){
+    if(typeof Peer==='undefined'){status('Bağlantı kütüphanesi yüklenemedi.',1);return}
+    reset();code=Array.from({length:5},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');status('Oda kuruluyor…');
+    peer=new Peer(PFX+code,opts());
+    peer.on('open',()=>{isHost=true;me='0'+code;pm[me]={peer:me,presence:{},updatedAt:Date.now()};setC(true);view('room');status('');cb.onRoom(api())});
+    peer.on('connection',c=>{
+      c.on('open',()=>{if(Object.keys(conns).length>=11){send(c,{t:'full'});setTimeout(()=>c.close(),300);return}conns[c.peer]=c;for(const k in pm)send(c,{t:'p',id:k,p:pm[k].presence})});
+      c.on('data',m=>{if(!m||m.t!=='p'||!okP(m.p))return;const id='1'+c.peer;pm[id]={peer:id,presence:m.p,updatedAt:Date.now()};fire();for(const o in conns)if(o!==c.peer)send(conns[o],{t:'p',id,p:m.p})});
+      c.on('close',()=>{delete conns[c.peer];delete pm['1'+c.peer];fire();for(const o in conns)send(conns[o],{t:'x',id:'1'+c.peer})});
+    });
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+    peer.on('error',e=>{if(e.type==='unavailable-id'){host();return}status('Bağlantı hatası ('+e.type+'). İnternetini kontrol edip tekrar dene.',1)});
+  }
+  function join(raw){
+    const c0=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+    if(c0.length!==5){status('Kod 5 karakter olmalı.',1);return}
+    if(typeof Peer==='undefined'){status('Bağlantı kütüphanesi yüklenemedi.',1);return}
+    reset();code=c0;status('Odaya bağlanılıyor…');
+    peer=new Peer(undefined,opts());
+    let opened=false;
+    const to=setTimeout(()=>{if(!opened){status('Oda bulunamadı. Kodu kontrol et; kurucunun sayfası açık olmalı.',1);reset();view('form')}},12000);
+    peer.on('open',id=>{me='1'+id;hostConn=peer.connect(PFX+code,{serialization:'json'});
+      hostConn.on('open',()=>{opened=true;clearTimeout(to);pm[me]={peer:me,presence:{},updatedAt:Date.now()};setC(true);view('room');status('');cb.onRoom(api())});
+      hostConn.on('data',m=>{if(!m)return;if(m.t==='full'){status('Oda dolu.',1);return}
+        if(m.t==='p'&&typeof m.id==='string'&&m.id!==me&&okP(m.p)){pm[m.id]={peer:m.id,presence:m.p,updatedAt:Date.now()};fire()}
+        else if(m.t==='x'){delete pm[m.id];fire()}});
+      hostConn.on('close',()=>{if(!opened)return;reset();view('form');status('Kurucu odadan ayrıldı. Yeni oda kurabilir ya da başka koda katılabilirsin.',1);cb.onLost()});
+    });
+    peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(to);status('Oda bulunamadı. Kodu kontrol et; kurucunun sayfası açık olmalı.',1);reset();view('form')}else status('Bağlantı hatası ('+e.type+').',1)});
+  }
+  function mount(el,c){
+    cb=c;box=el;el.style.display='grid';el.style.gap='8px';
+    el.innerHTML='<div class="nf" style="display:grid;gap:8px"><button class="cta" data-a="host">Oda kur</button><div style="display:flex;gap:8px"><input class="ji" maxlength="5" placeholder="Oda kodu" autocomplete="off" autocapitalize="characters" aria-label="Oda kodu" style="text-transform:uppercase;letter-spacing:.2em"><button class="cta ghost" data-a="join" style="flex:none">Katıl</button></div></div>'+
+      '<div class="nc" style="display:none;gap:6px;padding:10px 12px;border:1px solid rgba(0,229,255,.45);border-radius:12px;background:rgba(0,229,255,.08)"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;color:#8fb3e8">Oda kodu</span><b class="code" style="font-size:30px;letter-spacing:.25em;color:#00e5ff;text-shadow:0 0 14px rgba(0,229,255,.6)"></b><button class="cta ghost" data-a="copy" style="min-height:36px;padding:6px 12px;font-size:14px;margin-left:auto">Kopyala</button><button class="cta ghost" data-a="leave" style="min-height:36px;padding:6px 12px;font-size:14px">Çık</button></div><span class="who" style="font-size:13px;color:#cfe3ff"></span></div>'+
+      '<p class="ns" style="margin:0;font-size:13px"></p>';
+    el.querySelector('[data-a=host]').onclick=host;
+    const ji=el.querySelector('.ji');
+    el.querySelector('[data-a=join]').onclick=()=>join(ji.value);
+    ji.addEventListener('keydown',e=>{if(e.key==='Enter')join(ji.value)});
+    el.querySelector('[data-a=copy]').onclick=()=>{try{navigator.clipboard.writeText(code).then(()=>status('Kod kopyalandı.'),()=>status('Kopyalanamadı, kodu elle yaz.'))}catch(e){status('Kopyalanamadı, kodu elle yaz.')}};
+    el.querySelector('[data-a=leave]').onclick=()=>{reset();view('form');status('');cb.onLost()};
+    addEventListener('beforeunload',()=>{try{peer&&peer.destroy()}catch(e){}});
+  }
+  return{mount};
+})();
+</script>
+<script>
+{
+const C=Core,MAPS=C.MAPS;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),pctx=$('pv').getContext('2d');
+let X=ctx;
+const COLS=['#00e5ff','#2979ff','#7c4dff','#ff3df2','#ff2b6d','#ff9100','#ffea00','#00e676','#1de9b6','#ffffff','#8c9eff','#40c4ff'];
+const OPT=[null,['Bant','Çift göz','Çapraz','Tek göz'],['Yok','Anten','Kulaklık','Mohikan','Kedi kulağı'],['Atkı','Pelerin','Jetpack','Neon iz']];
+const LIM=[COLS.length,4,5,4];
+const SPD=[[0.8,'Yavaş'],[1,'Normal'],[1.2,'Hızlı'],[1.4,'Çok hızlı']];
+const BOTN=['Çevik','Fırtına','Tilki','Şimşek','Gölge','Yıldırım','Kartal'];
+const ITN=['Eşya yok','Roket','Tuzak','Turbo'];
+const clean=x=>String(x==null?'':x).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,12)||'Koşucu';
+const vlook=a=>{const r=[0,0,0,0];if(Array.isArray(a))for(let i=0;i<4;i++){const n=Math.floor(+a[i]);r[i]=n>=0&&n<LIM[i]?n:0}return r};
+const rlook=()=>LIM.map(n=>Math.floor(Math.random()*n));
+const vspd=v=>{v=+v;return SPD.some(s=>s[0]===v)?v:1};
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'};
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+
+let myName=load('kk-name')||'Koşucu'+Math.floor(10+Math.random()*89);
+let LOOK=vlook((()=>{try{return JSON.parse(load('kk-look'))}catch(e){return null}})()||rlook());
+let selMap=Math.max(0,Math.min(MAPS.length-1,+(load('kk-map')||0)|0));
+let selSpd=vspd(load('kk-spd')||1);
+$('nm').value=myName;
+$('nm').addEventListener('input',e=>{myName=clean(e.target.value);store('kk-name',myName)});
+
+/* ---------- sound ---------- */
+let AC=null,master=null,NB=null,muted=load('kk-mute')==='1';
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=0.5;master.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
+addEventListener('pointerdown',audio,{capture:true});addEventListener('keydown',audio,{capture:true});
+function tone(type,f0,f1,dur,vol,delay){if(!AC||muted)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.02)}
+function noise(dur,vol,fq,delay){if(!AC||muted)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const t=AC.currentTime+(delay||0),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='bandpass';f.frequency.value=fq;f.Q.value=0.8;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+0.02)}
+const SFX={
+  jump:()=>tone('square',420,820,0.09,0.1),
+  hook:()=>{noise(0.06,0.25,3000);tone('sawtooth',900,300,0.12,0.06)},
+  boost:()=>tone('sine',300,1400,0.35,0.18),
+  box:()=>{tone('triangle',880,880,0.08,0.18);tone('triangle',1320,1320,0.12,0.18,0.07)},
+  rocket:()=>{noise(0.45,0.25,800);tone('sawtooth',300,120,0.4,0.06)},
+  mine:()=>tone('square',160,90,0.15,0.15),
+  turbo:()=>{tone('sawtooth',200,900,0.4,0.1);noise(0.3,0.12,2000)},
+  hit:()=>{noise(0.5,0.45,300);tone('sine',120,40,0.4,0.35)},
+  zap:()=>{tone('sawtooth',70,60,0.25,0.16);noise(0.2,0.22,4000)},
+  elim:()=>tone('square',600,90,0.6,0.14),
+  beep:()=>tone('square',660,660,0.12,0.14),
+  go:()=>tone('square',990,990,0.3,0.16),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,0.2,0.18,i*0.11)),
+  click:()=>tone('sine',700,500,0.05,0.07)
+};
+function sfx(n){try{SFX[n]&&SFX[n]()}catch(e){}}
+const SON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function sndUI(){for(const b of document.querySelectorAll('.snd')){b.innerHTML=muted?SOFF:SON;b.setAttribute('aria-pressed',!muted)}}
+for(const b of document.querySelectorAll('.snd'))b.onclick=()=>{muted=!muted;store('kk-mute',muted?'1':'0');sndUI();audio();sfx('click')};
+sndUI();
+
+/* ---------- fullscreen ---------- */
+function goFS(){
+  const d=document.documentElement,fe=document.fullscreenElement||document.webkitFullscreenElement;
+  if(fe){(document.exitFullscreen||document.webkitExitFullscreen||(()=>{})).call(document);return}
+  const rq=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(!rq){toast('Bu cihaz tam ekranı desteklemiyor. Oyun zaten tüm ekranı kaplıyor; telefonu yan çevir.');return}
+  try{const p=rq.call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>toast('Tam ekran bu görünümde engellendi. Sayfayı tarayıcıda ayrı açınca çalışır.'))}catch(e){toast('Tam ekran bu görünümde engellendi.')}
+}
+for(const b of document.querySelectorAll('.fs'))b.onclick=goFS;
+
+/* ---------- customizer ---------- */
+function mkBtn(el,label,on,fn,cls){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();sfx('click')};el.append(b);return b}
+function buildOpts(){
+  const o0=$('o0');o0.replaceChildren();
+  COLS.forEach((c,i)=>{const b=mkBtn(o0,'',LOOK[0]===i,()=>setLook(0,i));b.style.background=c;b.style.color=c;b.setAttribute('aria-label','Renk '+(i+1))});
+  for(let k=1;k<4;k++){const el=$('o'+k);el.replaceChildren();OPT[k].forEach((t,i)=>mkBtn(el,t,LOOK[k]===i,()=>setLook(k,i)))}
+  const mp=$('maps');mp.replaceChildren();
+  MAPS.forEach((m,i)=>{const b=mkBtn(mp,'',selMap===i,()=>{selMap=i;store('kk-map',String(i));buildOpts();ui()});const n=document.createElement('b');n.textContent=m.n;const d=document.createElement('span');d.textContent=m.d;b.append(n,d)});
+  const sp=$('spd');sp.replaceChildren();
+  SPD.forEach(s=>mkBtn(sp,s[1],selSpd===s[0],()=>{selSpd=s[0];store('kk-spd',String(s[0]));buildOpts();ui()}));
+}
+function setLook(k,i){LOOK[k]=i;store('kk-look',JSON.stringify(LOOK));buildOpts()}
+buildOpts();
+
+/* ---------- input ---------- */
+const inp={l:false,r:false,j:false,hk:false,sl:false,jp:false,ip:false};
+function press(k,d){if(k==='j'){if(d&&!inp.j)inp.jp=true;inp.j=d}else if(k==='it'){if(d)inp.ip=true}else inp[k]=d}
+for(const b of document.querySelectorAll('[data-k]')){
+  const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');press(k,true)});
+  const up=()=>{b.classList.remove('on');press(k,false)};
+  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'j',KeyW:'j',ArrowUp:'j',KeyE:'hk',KeyJ:'hk',ShiftLeft:'hk',KeyS:'sl',ArrowDown:'sl',KeyQ:'it',KeyK:'it'};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=KM[e.code];if(k&&G&&G.mode!=='demo'){e.preventDefault();if(!e.repeat)press(k,true)}});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)press(k,false)});
+addEventListener('blur',()=>{inp.l=inp.r=inp.j=inp.hk=inp.sl=false});
+
+/* ---------- layout ---------- */
+let land=false;
+function fit(){const vw=innerWidth,vh=innerHeight;land=vw>vh;document.body.classList.toggle('land',land);const dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr)}
+addEventListener('resize',fit);fit();
+const scaleOf=g=>land?cv.height/(18*g.z):cv.width/(32*g.z);
+
+/* ---------- game ---------- */
+let G=null;
+function mkGame(mode,mi,spd,list,meKey){
+  const L=new C.Level(mi,spd);
+  const g={mode,L,t:-3,fx:[],parts:[],ents:{},keys:[],me:null,ack:[],fxN:0,over:false,winner:null,id:null,shake:0,overT:0,z:1,cx:L.spawn[0]+6,cy:L.spawn[1]-2,lastCd:4,lead:null};
+  list.forEach((e,i)=>{
+    const lk=vlook(e.lk);
+    const ent={key:e.key,name:e.name,lk,col:COLS[lk[0]],body:null,bot:!!e.bot,mem:{err:0.15+Math.random()*0.35},pr:null,pu:0,disp:null,wasA:true};
+    if(e.local){const b=C.Body(e.key,L.spawn[0]+(i%4)*0.8,L.spawn[1]);b.prog=L.prog(b.x+b.w/2,b.y+b.h/2,8);ent.body=b}
+    if(e.key===meKey)g.me=ent.body;
+    g.ents[e.key]=ent;g.keys.push(e.key);
+  });
+  return g;
+}
+function entPos(g,e){
+  if(e.body){const b=e.body;return{x:b.x,y:b.y,h:b.h,a:b.alive,s:b.slide,hk:b.hook?[b.hook.ax,b.hook.ay]:0,st:b.stun>0,ph:b.ph,vx:b.vx,g:b.ground,f:b.f,pg:b.prog}}
+  if(e.disp&&e.pr&&e.pr.r===g.id)return e.disp;
+  if(g.t<3){const i=g.keys.indexOf(e.key);return{x:g.L.spawn[0]+(i%4)*0.8,y:g.L.spawn[1],h:C.H,a:true,s:0,hk:0,st:0,ph:0,vx:0,g:1,f:1,pg:8}}
+  return null;
+}
+function puff(g,x,y,c,n,sp){for(let i=0;i<n;i++)g.parts.push({x,y,vx:(Math.random()-.5)*(sp||4),vy:-Math.random()*(sp||4),t:0.5+Math.random()*0.3,c})}
+function onEv(g,ev,b){const x=b.x+b.w/2,y=b.y+b.h,mine=b===g.me;
+  if(ev==='jump')puff(g,x,y,'#7df9ff',4,3);else if(ev==='boost')puff(g,x,y,'#00ffa3',10,6);else if(ev==='box')puff(g,x,b.y,'#00e5ff',10,6);else if(ev==='zap')puff(g,x,y,'#ff3df2',12,7);
+  if(mine)sfx(ev)}
+function hitFx(g,x,y){puff(g,x,y,'#ff3df2',14,8);puff(g,x,y,'#ffffff',6,5);g.shake=0.25;sfx('hit')}
+
+function tickGame(g,dt){
+  g.t+=dt;
+  for(let i=g.parts.length-1;i>=0;i--){const p=g.parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=12*dt;if(p.t<=0)g.parts.splice(i,1)}
+  g.shake=Math.max(0,g.shake-dt);
+  if(g.mode!=='demo'&&g.t<0.1){const n=g.t<0?Math.ceil(-g.t):0;if(n!==g.lastCd){g.lastCd=n;sfx(n?'beep':'go')}}
+  const now=Date.now();
+  for(const k of g.keys){const e=g.ents[k];if(e.body||!e.pr||e.pr.r!==g.id)continue;const p=e.pr;
+    const age=Math.min(0.25,Math.max(0,(now-e.pu)/1000));
+    const tx=(+p.x||0)+(+p.vx||0)*age,ty=(+p.y||0)+(+p.vy||0)*age*0.6;
+    if(!e.disp||Math.abs(e.disp.x-tx)>4||Math.abs(e.disp.y-ty)>4)e.disp={x:tx,y:ty};
+    else{e.disp.x+=(tx-e.disp.x)*0.35;e.disp.y+=(ty-e.disp.y)*0.35}
+    const d=e.disp;d.a=p.a===1;d.s=p.s?1:0;d.h=p.s?C.SH:C.H;d.hk=Array.isArray(p.h)?p.h:0;d.st=p.st?1:0;d.ph=+p.ph||0;d.vx=+p.vx||0;d.g=p.gr?1:0;d.f=p.f===-1?-1:1;d.pg=+p.pg||0;
+    if(p.lk){e.lk=vlook(p.lk);e.col=COLS[e.lk[0]]}
+  }
+  const L=g.L;
+  if(g.t>=0){
+    const pos=k=>{const e=g.ents[k];if(!e)return null;const p=entPos(g,e);return p&&p.a?{x:p.x+C.W/2,y:p.y+p.h/2}:null};
+    const targets=[];for(const k of g.keys){const p=entPos(g,g.ents[k]);if(p&&p.a)targets.push({key:k,prog:p.pg})}
+    for(const k of g.keys){const e=g.ents[k];const b=e.body;if(!b||!b.alive)continue;
+      const i=e.bot?C.bot(L,b,e.mem):{l:inp.l,r:inp.r,j:inp.j,jp:inp.jp,hk:inp.hk,sl:inp.sl,ip:inp.ip};
+      C.step(L,b,i,dt,(ev,bb)=>onEv(g,ev,bb));
+      if(i.ip&&b.item){const it=b.item;C.useItem(b,g.fx,targets,k+'.'+(g.fxN++));if(it===3)puff(g,b.x,b.y+1,'#00e5ff',10,6);if(b===g.me)sfx(['','rocket','mine','turbo'][it])}
+    }
+    C.stepFx(g.fx,dt,pos);
+    for(let n=g.fx.length-1;n>=0;n--){const f=g.fx[n];for(const k of g.keys){const b=g.ents[k].body;if(b&&C.fxHits(f,b)){C.stun(b);b.hits[f.i]=1;hitFx(g,f.x,f.y);g.fx.splice(n,1);break}}}
+    if(g.mode==='online'){
+      for(const k of g.keys){const e=g.ents[k];if(e.body||!e.pr||e.pr.r!==g.id)continue;
+        const fl=Array.isArray(e.pr.fx)?e.pr.fx:[];
+        if(g.me&&g.me.alive)for(const a of fl){if(!Array.isArray(a))continue;const f={i:String(a[0]),k:+a[1],x:+a[2],y:+a[3],arm:a[4]?1:0,own:k};
+          if(C.fxHits(f,g.me)){C.stun(g.me);g.me.hits[f.i]=1;g.ack.push(f.i);if(g.ack.length>16)g.ack.shift();hitFx(g,f.x,f.y)}}
+        const ak=Array.isArray(e.pr.ak)?e.pr.ak:[];
+        if(ak.length)for(let n=g.fx.length-1;n>=0;n--)if(ak.includes(g.fx[n].i)){hitFx(g,g.fx[n].x,g.fx[n].y);g.fx.splice(n,1)}
+      }
+    }
+  }
+  // camera follows leader along the loop
+  let lead=null,lp=-1e9;for(const k of g.keys){const p=entPos(g,g.ents[k]);if(p&&p.a&&p.pg>lp){lp=p.pg;lead={k,p}}}
+  g.lead=lead?lead.k:null;
+  if(lead){const tg=L.at(lp),px=lead.p.x+C.W/2,py=lead.p.y+lead.p.h/2,tx=px+tg.tx*4,ty=py+tg.ty*3-1;
+    const a=g.t<0?1:1-Math.exp(-7*dt);g.cx+=(tx-g.cx)*a;g.cy+=(ty-g.cy)*a}
+  g.z=1-Math.min(0.32,Math.max(0,(g.t-20)*0.004));
+  if(g.t>=0){const hw=16*g.z+0.3,hh=9*g.z+0.3;
+    for(const k of g.keys){const b=g.ents[k].body;if(!b||!b.alive||k===g.lead)continue;const cx=b.x+b.w/2,cy=b.y+b.h/2;
+      if(Math.abs(cx-g.cx)>hw||Math.abs(cy-g.cy)>hh){b.alive=false;puff(g,Math.max(g.cx-hw,Math.min(g.cx+hw,cx)),Math.max(g.cy-hh,Math.min(g.cy+hh,cy)),'#ff2b6d',14,7);if(b===g.me)sfx('elim')}}}
+  if(g.mode!=='online'&&!g.over&&g.t>0){
+    const al=g.keys.filter(k=>g.ents[k].body.alive);
+    if(al.length<=1){g.over=true;g.overT=0;g.winner=al.length?al[0]:g.keys.reduce((m,k)=>g.ents[k].body.prog>g.ents[m].body.prog?k:m,g.keys[0]);if(g.mode==='practice')sfx('win')}
+  }
+  if(g.over)g.overT+=dt;
+}
+let pracMap=selMap;
+function startDemo(){G=mkGame('demo',Math.floor(Math.random()*MAPS.length),1,BOTN.slice(0,5).map((n,i)=>({key:'d'+i,name:n,bot:1,local:1,lk:rlook()})));G.t=0}
+function startPractice(mi){
+  pracMap=mi;
+  const list=[{key:'me',name:myName,local:1,lk:LOOK}].concat(BOTN.map((n,i)=>({key:'b'+i,name:n,bot:1,local:1,lk:rlook()})));
+  G=mkGame('practice',mi,selSpd,list,'me');ui();
+}
+function startOnline(R){
+  const pl=Array.isArray(R.pl)?R.pl.slice(0,8):[];
+  const list=pl.map(k=>({key:k,name:clean(R.nm&&R.nm[k]),local:k===myPeer,lk:k===myPeer?LOOK:(R.cu&&R.cu[k])}));
+  G=mkGame('online',(+R.m)|0,vspd(R.sp),list,myPeer);G.id=R.id;
+  inp.jp=inp.ip=false;ui();
+}
+
+/* ---------- network ---------- */
+let room=null,peers=[],myPeer=null,net='wait',HR=null,hostT0=0,lastR=null,lastP={},endSeen=null;
+const seen=new Set();
+function attach(){
+  room.onPeers(ch=>{peers=ch.peers;for(const p of peers)if(p.sameTab)myPeer=p.peer;ui()},()=>{room=null;net='off';ui()});
+  room.onConnection(c=>{if(net!=='off')net=c?'on':'wait';ui()},()=>{});
+  net=room.connected()?'on':'wait';ui();
+}
+const netInit=async()=>{
+  if(window.KKNet){net='solo';KKNet.mount($('netbox'),{onRoom:r=>{room=r;attach()},onLost:()=>{room=null;peers=[];myPeer=null;HR=null;net='solo';if(G&&G.mode==='online')startDemo();ui()}});ui();return}
+  try{const cl=window.claude;if(!cl||typeof cl.use!=='function')throw 0;room=await cl.use('room')}catch(e){room=null}
+  if(!room){net='off';ui();return}
+  attach();
+};
+const act=()=>peers.filter(p=>p.kind==='viewer'&&p.presence&&p.presence.v===3);
+function hostP(){const a=act();if(!a.length)return null;return a.reduce((m,p)=>p.peer<m.peer?p:m)}
+function curR(){const h=hostP();if(!h)return null;if(h.sameTab)return HR;const R=h.presence.R;return R&&typeof R==='object'?R:null}
+function newRound(){
+  const a=act(),pl=a.map(p=>p.peer).sort().slice(0,8),sc=Object.assign({},HR&&HR.sc||{}),nm={},cu={};
+  for(const k of Object.keys(sc)){if(HR&&HR.nm&&HR.nm[k])nm[k]=HR.nm[k];if(HR&&HR.cu&&HR.cu[k])cu[k]=HR.cu[k]}
+  for(const p of a)if(pl.includes(p.peer)){nm[p.peer]=clean(p.presence.n);cu[p.peer]=vlook(p.presence.lk)}
+  const fresh=!HR||HR.st==='lobby'||HR.m==null;
+  const m=fresh?selMap:((+HR.m||0)+1)%MAPS.length,sp=fresh?selSpd:vspd(HR.sp);
+  HR={id:Math.random().toString(36).slice(2,9),st:'go',m,sp,pl,sc,nm,cu};hostT0=Date.now();lastP={};
+}
+function hostTick(){
+  const now=Date.now(),el=(now-hostT0)/1000;
+  if(HR.st==='lobby'){HR.m0=selMap;HR.sp0=selSpd}
+  if(HR.st==='go'){
+    const pm={};for(const p of peers)pm[p.peer]=p;
+    const alive=[];
+    for(const k of HR.pl){const p=pm[k];let a=false,x=null;
+      if(p){if(p.sameTab){if(G&&G.id===HR.id&&G.me){a=G.me.alive;x=G.me.prog}else a=el<6}
+        else{const pr=p.presence;if(pr.r!==HR.id)a=el<6;else{a=pr.a===1;x=+pr.pg}}}
+      if(x!=null&&isFinite(x))lastP[k]=x;if(a)alive.push(k)}
+    const n=HR.pl.length;
+    if(el>4&&((n>1&&alive.length<=1)||(n===1&&alive.length===0)||el>300)){
+      let w=alive.length===1?alive[0]:null;
+      if(!w){let bx=-1e9;for(const k of HR.pl){const x=lastP[k]!=null?lastP[k]:-1;if(x>bx){bx=x;w=k}}}
+      const sc=Object.assign({},HR.sc);sc[w]=(sc[w]||0)+1;HR=Object.assign({},HR,{st:'end',w,sc});hostT0=now;
+    }
+  }else if(HR.st==='end'&&el>5){const mx=Math.max(0,...Object.values(HR.sc||{}));if(mx>=3){HR=Object.assign({},HR,{st:'final'});hostT0=now}else newRound()}
+  else if(HR.st==='final'&&el>8){HR={id:HR.id,st:'lobby',sc:{},nm:{},cu:{},m0:selMap,sp0:selSpd};hostT0=now}
+}
+function netTick(){
+  if(!room||!myPeer)return;
+  const h=hostP();
+  if(h&&h.sameTab){if(!HR){HR=lastR?JSON.parse(JSON.stringify(lastR)):{id:null,st:'lobby',sc:{},nm:{},cu:{}};hostT0=Date.now()-(HR.st==='go'?6000:0)}hostTick()}
+  else HR=null;
+  const R=curR();if(!R)return;lastR=R;
+  if(R.st==='go'&&R.id&&!seen.has(R.id)){seen.add(R.id);startOnline(R)}
+  if(G&&G.mode==='online'&&R.id===G.id&&(R.st==='end'||R.st==='final')&&endSeen!==R.id+R.st){endSeen=R.id+R.st;sfx('win')}
+  if(G&&G.mode==='online'&&R.st==='lobby'){startDemo();ui()}
+  if(G&&G.mode==='online'){const pm={};for(const p of peers)pm[p.peer]=p;
+    for(const k of G.keys){const e=G.ents[k];if(e.body)continue;const p=pm[k];if(!p){if(e.disp)e.disp.a=false;continue}
+      if(p.presence!==e.pr){e.pr=p.presence;e.pu=p.updatedAt||Date.now()}}}
+}
+let lastSend=0,lastJ='';
+function netSend(now){
+  if(!room||net==='off'||net==='solo')return;if(now-lastSend<66)return;
+  const pr={v:3,n:myName,lk:LOOK};const g=G;
+  if(g&&g.mode==='online'&&g.me){const b=g.me;Object.assign(pr,{r:g.id,a:b.alive?1:0,x:+b.x.toFixed(2),y:+b.y.toFixed(2),vx:+b.vx.toFixed(1),vy:+b.vy.toFixed(1),pg:+b.prog.toFixed(1),f:b.f,gr:b.ground?1:0,s:b.slide?1:0,h:b.hook?[+b.hook.ax.toFixed(1),+b.hook.ay.toFixed(1)]:0,st:b.stun>0?1:0,ph:+(b.ph%100).toFixed(1),fx:g.fx.slice(-6).map(f=>[f.i,f.k,+f.x.toFixed(2),+f.y.toFixed(2),f.arm>0?1:0]),ak:g.ack.slice(-12)})}
+  else Object.assign(pr,{r:'',a:0,fx:[],ak:[]});
+  const h=hostP();if(HR&&(!h||h.sameTab))pr.R=HR;
+  const j=JSON.stringify(pr);if(j===lastJ&&now-lastSend<3000)return;
+  lastJ=j;lastSend=now;room.presence(pr).catch(()=>{});
+}
+
+/* ---------- UI ---------- */
+let uiKey='';
+function ui(){
+  const inGame=G&&G.mode!=='demo';
+  $('lobby').style.display=inGame?'none':'flex';
+  $('pad').style.display=inGame&&G.me?'flex':'none';
+  $('hud').style.display=inGame?'flex':'none';
+  const a=act(),h=hostP(),R=curR(),amHost=h&&h.sameTab;
+  const nt=$('net');
+  if(net==='solo')nt.textContent='Arkadaşlarınla oynamak için bir oda kur ve kodu onlara gönder, ya da sana gelen kodla katıl.';
+  else if(net==='off')nt.textContent='Online bağlantı yok. Arkadaşlarla oynamak için bu sayfayı Claude içinde açın. Şimdilik botlarla pratik yapabilirsin.';
+  else if(net==='wait'||!myPeer)nt.textContent='Odaya bağlanıyor…';
+  else if(R&&R.st!=='lobby'&&R.id)nt.textContent='Bir maç sürüyor. Sıradaki tura otomatik katılırsın.';
+  else nt.textContent=a.length<2?'Odada sadece sen varsın. Arkadaşların sayfayı açınca burada görünür.':(amHost?'Kurucu sensin. Haritayı ve hızı seç, herkes geldiyse turu başlat.':'Kurucunun turu başlatması bekleniyor.');
+  const HRp=!amHost&&h&&h.presence.R;
+  const hm=HRp&&HRp.m0!=null?MAPS[(+HRp.m0||0)%MAPS.length]:null;
+  $('mlab').textContent=hm?'Kurucunun haritası: '+hm.n+' · senin seçimin pratik için':'Başlangıç haritası · turlar haritalar arasında döner';
+  const hs=HRp&&HRp.sp0!=null?SPD.find(s=>s[0]===vspd(HRp.sp0)):null;
+  $('slab').textContent=hs?'Koşu hızı · kurucu: '+hs[1]:'Koşu hızı'+(amHost&&a.length>1?' · odadaki herkese uygulanır':'');
+  const pl=$('plist');pl.replaceChildren();
+  const sorted=a.slice().sort((x,y)=>x.peer<y.peer?-1:1);
+  sorted.forEach((p,i)=>{const li=document.createElement('li');const d=document.createElement('i');d.className='dot';const c=COLS[vlook(p.presence.lk)[0]];d.style.background=c;d.style.color=c;
+    const s=document.createElement('span');s.textContent=clean(p.presence.n);const em=document.createElement('em');
+    em.textContent=[p.sameTab?'sen':'',h&&p.peer===h.peer?'kurucu':'',i>=8?'izleyici':''].filter(Boolean).join(' · ');
+    li.append(d,s,em);pl.append(li)});
+  pl.style.display=sorted.length?'grid':'none';
+  const st=$('start');const canStart=net==='on'&&amHost&&(!R||R.st==='lobby'||!R.id);
+  st.style.display=net==='on'?'block':'none';st.disabled=!canStart;
+  st.textContent=h&&!amHost?'Kurucu başlatacak':'Turu başlat';
+}
+$('start').onclick=()=>{const h=hostP();if(!h||!h.sameTab)return;if(!HR)HR={id:null,st:'lobby',sc:{},nm:{},cu:{}};HR.st='lobby';newRound();lastJ=''};
+$('prac').onclick=()=>startPractice(selMap);
+$('again').onclick=()=>startPractice((pracMap+1)%MAPS.length);
+$('tolob').onclick=()=>{startDemo();ui()};
+$('exit').onclick=()=>{if(G&&G.me)G.me.alive=false;lastJ='';startDemo();ui()};
+
+function setTxt(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t}
+function hudTick(){
+  const g=G,res=$('res');
+  if(!g||g.mode==='demo'){res.style.display='none';return}
+  let n=0,a=0;for(const k of g.keys){n++;const p=entPos(g,g.ents[k]);if(p&&p.a)a++}
+  setTxt('alive','Kalan '+a+'/'+n);
+  const mp=g.me?g.me.prog:(g.lead?entPos(g,g.ents[g.lead]).pg:0);
+  setTxt('map',g.L.m.n+' · Döngü '+Math.max(1,Math.floor(mp/g.L.T)+1));
+  const it=g.me?g.me.item:0;setTxt('item',g.me&&!g.me.alive?'Elendin':ITN[it]);
+  $('itb').classList.toggle('off',!it);
+  let show=false,title='',note='',rows=null,btns=false;
+  if(g.mode==='practice'&&g.over&&g.overT>0.8){show=true;btns=true;const w=g.ents[g.winner];title=w.key==='me'?'Kazandın!':w.name+' kazandı';note=g.L.m.n}
+  if(g.mode==='online'){const R=curR();
+    if(R&&R.id===g.id&&(R.st==='end'||R.st==='final')){show=true;const nm=k=>clean(R.nm&&R.nm[k]);
+      if(R.st==='final'){const best=Object.keys(R.sc||{}).reduce((m,k)=>(R.sc[k]>(R.sc[m]||0)?k:m),R.w);title=best===myPeer?'Şampiyon sensin!':nm(best)+' şampiyon!';note='Yeni maç birazdan lobide'}
+      else{title=R.w===myPeer?'Bu turu sen aldın!':nm(R.w)+' turu aldı';note='Sıradaki harita: '+MAPS[((+R.m||0)+1)%MAPS.length].n+' · 3 tur alan kazanır'}
+      rows=(R.pl||[]).map(k=>[k,nm(k),(R.sc&&R.sc[k])||0,COLS[vlook(R.cu&&R.cu[k])[0]]]).sort((x,y)=>y[2]-x[2]);
+    }}
+  res.style.display=show?'flex':'none';
+  if(show){setTxt('rt',title);setTxt('rn',note);$('rb').style.display=btns?'flex':'none';
+    const key=JSON.stringify(rows);if(key!==uiKey){uiKey=key;const ul=$('rs');ul.replaceChildren();
+      if(rows)for(const r of rows){const li=document.createElement('li');const d=document.createElement('i');d.className='dot';d.style.background=r[3];d.style.color=r[3];const s=document.createElement('span');s.textContent=r[1]+(r[0]===myPeer?' (sen)':'');const b=document.createElement('b');b.textContent=r[2];li.append(d,s,b);ul.append(li)}}}
+}
+
+/* ---------- drawing ---------- */
+const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function head(x,y,col,lk,tm){
+  const gl='#e8fbff';
+  if(lk[2]===4){X.fillStyle=col;X.beginPath();X.moveTo(x-0.22,y-0.1);X.lineTo(x-0.2,y-0.47);X.lineTo(x-0.03,y-0.24);X.moveTo(x+0.07,y-0.25);X.lineTo(x+0.22,y-0.47);X.lineTo(x+0.26,y-0.1);X.fill()}
+  if(lk[2]===3){X.fillStyle='#7df9ff';X.beginPath();X.moveTo(x-0.22,y-0.18);X.lineTo(x-0.14,y-0.52);X.lineTo(x-0.04,y-0.24);X.lineTo(x+0.04,y-0.5);X.lineTo(x+0.12,y-0.22);X.closePath();X.fill()}
+  X.fillStyle=col;X.beginPath();X.arc(x,y,0.27,0,7);X.fill();
+  X.fillStyle=gl;X.strokeStyle=gl;X.lineWidth=0.06;
+  const v=lk[1];
+  if(v===0)X.fillRect(x-0.02,y-0.1,0.28,0.1);
+  else if(v===1){X.fillRect(x+0.04,y-0.12,0.07,0.12);X.fillRect(x+0.16,y-0.12,0.07,0.12)}
+  else if(v===2){X.beginPath();X.moveTo(x+0.02,y-0.15);X.lineTo(x+0.25,y+0.02);X.moveTo(x+0.02,y+0.02);X.lineTo(x+0.25,y-0.15);X.stroke()}
+  else{X.beginPath();X.arc(x+0.13,y-0.05,0.09,0,7);X.fill()}
+  if(lk[2]===1){X.strokeStyle='#cfe3ff';X.lineWidth=0.05;X.beginPath();X.moveTo(x-0.05,y-0.26);X.lineTo(x-0.13,y-0.56);X.stroke();X.fillStyle=Math.floor(tm*3)%2?'#7df9ff':'#ff3df2';X.beginPath();X.arc(x-0.13,y-0.58,0.07,0,7);X.fill()}
+  if(lk[2]===2){X.strokeStyle='#e8fbff';X.lineWidth=0.07;X.beginPath();X.arc(x,y,0.32,Math.PI*1.05,Math.PI*1.95);X.stroke();X.fillStyle='#16295c';X.fillRect(x-0.1,y-0.1,0.16,0.22);X.strokeStyle='#7df9ff';X.lineWidth=0.03;X.strokeRect(x-0.1,y-0.1,0.16,0.22)}
+}
+function runner(p,col,lk,tm){
+  const cx=p.x+C.W/2,fy=p.y+p.h;
+  if(p.hk){X.strokeStyle='#ff3df2';X.lineWidth=0.07;X.beginPath();X.moveTo(cx,p.y+0.35);X.lineTo(p.hk[0],p.hk[1]);X.stroke();
+    X.fillStyle='#ffffff';X.beginPath();X.arc(p.hk[0],p.hk[1],0.1,0,7);X.fill()}
+  X.save();X.translate(cx,fy);X.scale(p.f===-1?-1:1,1);
+  if(p.st&&Math.floor(tm*12)%2)X.globalAlpha=0.45;
+  X.lineCap='round';X.lineJoin='round';
+  const lim='#cfe3ff',w=Math.sin(tm*14+p.x),sp=Math.abs(p.vx);
+  if(lk[3]===3){const k=Math.min(1,sp/9);for(let i=1;i<=4;i++){X.globalAlpha=0.5-i*0.1;X.fillStyle=col;X.fillRect(-0.3-i*0.4*k,p.s?-0.5:-1.2,0.35*k,p.s?0.35:0.9)}X.globalAlpha=1}
+  if(p.s){
+    X.strokeStyle=lim;X.lineWidth=0.13;X.beginPath();X.moveTo(-0.1,-0.2);X.lineTo(0.55,-0.08);X.moveTo(-0.1,-0.2);X.lineTo(0.5,-0.25);X.stroke();
+    if(lk[3]===0){X.strokeStyle=col;X.lineWidth=0.12;X.beginPath();X.moveTo(-0.6,-0.45);X.quadraticCurveTo(-0.2,-0.75,0.2,-0.6+w*0.08);X.stroke()}
+    if(lk[3]===1){X.globalAlpha=0.65;X.fillStyle=col;X.beginPath();X.moveTo(-0.6,-0.5);X.lineTo(0.1,-0.55+w*0.06);X.lineTo(0.3,-0.35);X.lineTo(-0.2,-0.4);X.fill();X.globalAlpha=1}
+    X.fillStyle=col;X.beginPath();X.ellipse(-0.3,-0.3,0.42,0.22,-0.15,0,7);X.fill();
+    head(-0.78,-0.42,col,lk,tm);
+  }else{
+    const air=!p.g,a=air?0.6:(sp>0.5?Math.sin(p.ph*2.3)*0.75:0),lean=Math.min(0.25,sp*0.02);
+    X.rotate(lean);
+    if(lk[3]===1){X.globalAlpha=0.65;X.fillStyle=col;X.beginPath();X.moveTo(-0.24,-1.18);X.lineTo(0.05,-1.18);X.lineTo(-0.55,-0.35+w*0.08);X.lineTo(-0.95+(sp<1?0.4:0),-0.6+w*0.12);X.closePath();X.fill();X.globalAlpha=1}
+    if(lk[3]===2){X.fillStyle='#16295c';X.fillRect(-0.46,-1.18,0.22,0.42);X.strokeStyle='#7df9ff';X.lineWidth=0.04;X.strokeRect(-0.46,-1.18,0.22,0.42);
+      if(air){X.fillStyle=Math.floor(tm*20)%2?'#00e5ff':'#ff3df2';X.beginPath();X.moveTo(-0.44,-0.76);X.lineTo(-0.26,-0.76);X.lineTo(-0.35,-0.45);X.fill()}}
+    X.strokeStyle=lim;X.lineWidth=0.14;X.beginPath();
+    X.moveTo(0,-0.72);X.lineTo(Math.sin(a)*0.42,-0.36);X.lineTo(Math.sin(a)*0.42+0.12,0);
+    X.moveTo(0,-0.72);X.lineTo(-Math.sin(a)*0.42,-0.36);X.lineTo(-Math.sin(a)*0.42+0.12,air?-0.12:0);X.stroke();
+    if(lk[3]===0){X.strokeStyle=col;X.lineWidth=0.15;X.beginPath();X.moveTo(-0.15,-1.15);X.quadraticCurveTo(-0.5,-1.25,-0.85,-1.05+w*0.1);X.stroke()}
+    X.fillStyle=col;X.beginPath();X.moveTo(-0.26,-1.2);X.lineTo(0.26,-1.2);X.lineTo(0.2,-0.68);X.lineTo(-0.2,-0.68);X.closePath();X.fill();
+    X.fillStyle='rgba(255,255,255,.35)';X.fillRect(-0.2,-0.98,0.4,0.05);
+    X.strokeStyle=lim;X.lineWidth=0.11;X.beginPath();X.moveTo(0,-1.05);X.lineTo(-Math.sin(a)*0.35+0.1,-0.75);X.stroke();
+    head(0.04,-1.42,col,lk,tm);
+  }
+  X.restore();
+}
+function skyline(ox,s,w,h,f,col,lo,hi,win,edge){
+  const off=ox*f,i0=Math.floor(off/3)-1,n=w/s/3+3;
+  for(let i=i0;i<i0+n;i++){const r=hash(i+f*91),bw=2.2+r*1.6,bh=lo+hash(i*3.3+f)*(hi-lo),x=(i*3-off)*s,y=h-bh*s;
+    X.fillStyle=col;X.fillRect(x,y,bw*s,bh*s);
+    if(edge){X.fillStyle=edge;X.fillRect(x,y,bw*s,Math.max(1,s*0.06))}
+    if(win){X.fillStyle=win;for(let wy=0.6;wy<bh-0.5;wy+=0.8)if(hash(i*13+wy*3)>0.4)X.fillRect(x+0.3*s,y+wy*s,(bw-0.6)*hash(i+wy)*s,Math.max(1,0.08*s))}}
+}
+function draw(now){
+  X=ctx;
+  const g=G,w=cv.width,h=cv.height,tm=now/1000;
+  X.setTransform(1,0,0,1,0,0);
+  const P=g?g.L.m.pal:MAPS[0].pal;
+  const sk=X.createLinearGradient(0,0,0,h);sk.addColorStop(0,P.sky1);sk.addColorStop(1,P.sky2);X.fillStyle=sk;X.fillRect(0,0,w,h);
+  if(!g)return;
+  const s=scaleOf(g),vwU=w/s,vhU=h/s,sh=g.shake>0?(Math.random()-.5)*0.25:0;
+  const ox=g.cx-vwU/2+sh,oy=g.cy-vhU/2;
+  X.strokeStyle=rgba(P.edge,0.07);X.lineWidth=1;X.beginPath();const gx=((ox*0.2)%2+2)%2*s,gy=((oy*0.2)%2+2)%2*s;for(let x=-gx;x<w;x+=2*s){X.moveTo(x,0);X.lineTo(x,h)}for(let y=-gy;y<h;y+=2*s){X.moveTo(0,y);X.lineTo(w,y)}X.stroke();
+  X.strokeStyle=rgba(P.edge,0.45);X.lineWidth=s*0.12;X.beginPath();X.arc(w*0.78,h*0.24,s*1.7,0,7);X.stroke();X.strokeStyle=rgba(P.edge,0.16);X.lineWidth=s*0.5;X.stroke();
+  skyline(ox,s,w,h,0.12,rgba(P.city,0.7),7,12,null,rgba(P.edge,0.25));
+  skyline(ox,s,w,h,0.3,P.city,4,8,rgba(P.win,0.3),rgba(P.edge,0.5));
+  X.setTransform(s,0,0,s,-ox*s,-oy*s);
+  const L=g.L,c0=Math.floor(ox)-1,c1=Math.ceil(ox+vwU)+1,r0=Math.floor(oy)-1,r1=Math.ceil(oy+vhU)+1;
+  const S=(c,r)=>{const t=L.t(c,r);return t===1||t===2||t===3};
+  X.fillStyle=P.blk;
+  if(c0<0)X.fillRect(c0,r0,-c0,r1-r0+1);if(c1>=L.W)X.fillRect(L.W,r0,c1-L.W+1,r1-r0+1);if(r0<0)X.fillRect(c0,r0,c1-c0+1,-r0);if(r1>=L.H)X.fillRect(c0,L.H,c1-c0+1,r1-L.H+1);
+  for(let r=Math.max(0,r0);r<=Math.min(L.H-1,r1);r++)for(let c=Math.max(0,c0);c<=Math.min(L.W-1,c1);c++){
+    const t=L.t8[r*L.W+c];
+    if(t===0){const pd=L.pad(c,r+1);if(pd){X.fillStyle='#00ffa3';X.fillRect(c,r+0.9,1,0.1);X.strokeStyle='#00ffa3';X.lineWidth=0.07;X.beginPath();for(const o of [0.2,0.5]){const a=c+(pd>0?o:1-o);X.moveTo(a,r+0.4);X.lineTo(a+0.25*pd,r+0.62);X.lineTo(a,r+0.84)}X.stroke()}continue}
+    if(t===4){X.fillStyle=rgba(P.edge,0.22);X.fillRect(c,r,1.01,0.35);X.fillStyle=P.edge;X.fillRect(c,r,1.01,0.08);continue}
+    if(t===3){X.fillStyle='#16041f';X.fillRect(c,r,1.01,1.01);X.strokeStyle='#ff3df2';X.lineWidth=0.06;X.beginPath();const ph=tm*10+c;X.moveTo(c,r+0.15);for(let k=1;k<=4;k++)X.lineTo(c+k*0.25,r+0.15+((k+Math.floor(ph))%2?0.2:0));X.stroke();
+      X.fillStyle=rgba('#ff3df2',0.18+0.12*Math.sin(tm*12+c));X.fillRect(c,r-0.4,1.01,0.4);continue}
+    if(t===2){X.fillStyle='#050c22';X.fillRect(c,r,1.01,1.01);X.strokeStyle=P.hook;X.lineWidth=0.08;X.beginPath();X.arc(c+0.5,r+0.5,0.25,0,7);X.stroke();
+      X.fillStyle=rgba(P.hook,0.25+0.15*Math.sin(tm*4+c));X.beginPath();X.arc(c+0.5,r+0.5,0.38,0,7);X.fill();continue}
+    const up=S(c,r-1),dn=S(c,r+1),lf=S(c-1,r),rt=S(c+1,r);
+    if(up&&dn&&lf&&rt){X.fillStyle=P.blk;X.fillRect(c,r,1.01,1.01);if((c*7+r*3)%11===0){X.fillStyle=rgba(P.win,0.12+(L.mi===1?0.3*(Math.sin(tm*6+c*1.7+r)>0):0.05));X.fillRect(c+0.2,r+0.45,0.6,0.08)}continue}
+    X.fillStyle=(c+r)%2?P.blk2:P.blk;X.fillRect(c,r,1.01,1.01);
+    if(!up){X.fillStyle=rgba(P.edge,0.2);X.fillRect(c,r-0.25,1.01,0.25);X.fillStyle=P.edge;X.fillRect(c,r,1.01,0.09)}
+    X.fillStyle=rgba(P.edge,0.55);
+    if(!lf)X.fillRect(c,r,0.05,1.01);if(!rt)X.fillRect(c+0.95,r,0.05,1.01);if(!dn)X.fillRect(c,r+0.94,1.01,0.06);
+  }
+  const me=g.me;
+  X.font='700 0.6px "Chakra Petch",sans-serif';X.textAlign='center';X.textBaseline='middle';
+  for(const b of L.boxes){if(b.x<c0||b.x>c1||b.y<r0||b.y>r1)continue;if(me&&me.taken[b.id]!=null&&me.clk-me.taken[b.id]<6)continue;const y=b.y+Math.sin(tm*3+b.id)*0.12;
+    X.fillStyle=rgba('#00e5ff',0.2);X.fillRect(b.x-0.55,y-0.55,1.1,1.1);X.fillStyle='#06112c';X.fillRect(b.x-0.4,y-0.4,0.8,0.8);X.strokeStyle='#00e5ff';X.lineWidth=0.07;X.strokeRect(b.x-0.4,y-0.4,0.8,0.8);
+    X.fillStyle='#00e5ff';X.fillText('?',b.x,y+0.03)}
+  const allfx=g.fx.map(f=>[f.k,f.x,f.y,f.arm>0,f.vx,f.vy]);
+  if(g.mode==='online')for(const k of g.keys){const e=g.ents[k];if(e.body||!e.pr||e.pr.r!==g.id||!Array.isArray(e.pr.fx))continue;for(const a of e.pr.fx)if(Array.isArray(a))allfx.push([+a[1],+a[2],+a[3],!!a[4],1,0])}
+  for(const f of allfx){
+    if(f[0]===1){const an=Math.atan2(f[5],f[4]);X.save();X.translate(f[1],f[2]);X.rotate(an);X.fillStyle='#00e5ff';X.beginPath();X.moveTo(-0.5,0);X.lineTo(-0.95-Math.random()*0.3,-0.12);X.lineTo(-0.95-Math.random()*0.3,0.12);X.fill();
+      X.fillStyle='#ff3df2';X.fillRect(-0.5,-0.14,0.75,0.28);X.fillStyle='#fff';X.beginPath();X.moveTo(0.25,-0.14);X.lineTo(0.5,0);X.lineTo(0.25,0.14);X.fill();X.restore()}
+    else{X.fillStyle='#16295c';X.beginPath();X.ellipse(f[1],f[2]+0.15,0.35,0.18,0,0,7);X.fill();X.fillStyle=(f[3]||Math.floor(tm*4)%2)?'#ff2b6d':'#4a0b20';X.beginPath();X.arc(f[1],f[2]+0.05,0.09,0,7);X.fill()}
+  }
+  const vis=[];
+  for(const k of g.keys){const e=g.ents[k];const p=entPos(g,e);if(!p||!p.a)continue;vis.push([p,e])}
+  vis.sort((a,b)=>(a[1].body===me)-(b[1].body===me));
+  for(const [p,e] of vis)runner(p,e.col,e.lk,tm);
+  for(const p of g.parts){X.globalAlpha=Math.min(1,p.t*2);X.fillStyle=p.c;X.fillRect(p.x-0.07,p.y-0.07,0.14,0.14)}X.globalAlpha=1;
+  // screen space: elimination box
+  X.setTransform(1,0,0,1,0,0);
+  const hw=16*g.z,hh=9*g.z,bx0=(g.cx-hw-ox)*s,by0=(g.cy-hh-oy)*s,bx1=(g.cx+hw-ox)*s,by1=(g.cy+hh-oy)*s;
+  X.fillStyle='rgba(2,6,18,.55)';
+  if(bx0>0)X.fillRect(0,0,bx0,h);if(bx1<w)X.fillRect(bx1,0,w-bx1,h);if(by0>0)X.fillRect(Math.max(0,bx0),0,Math.min(w,bx1)-Math.max(0,bx0),by0);if(by1<h)X.fillRect(Math.max(0,bx0),by1,Math.min(w,bx1)-Math.max(0,bx0),h-by1);
+  const eg=s*1.1;
+  const grad=(x0,y0,x1,y1)=>{const gr=X.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,43,109,.55)');gr.addColorStop(1,'rgba(255,43,109,0)');return gr};
+  X.fillStyle=grad(bx0,0,bx0+eg,0);X.fillRect(bx0,by0,eg,by1-by0);X.fillStyle=grad(bx1,0,bx1-eg,0);X.fillRect(bx1-eg,by0,eg,by1-by0);
+  X.fillStyle=grad(0,by0,0,by0+eg);X.fillRect(bx0,by0,bx1-bx0,eg);X.fillStyle=grad(0,by1,0,by1-eg);X.fillRect(bx0,by1-eg,bx1-bx0,eg);
+  X.textAlign='center';X.textBaseline='bottom';X.font='600 '+Math.max(11*Math.min(2,devicePixelRatio||1),s*0.4)+'px "Chakra Petch",sans-serif';X.lineJoin='round';
+  const used=[];for(const [p,e] of vis.slice().reverse()){const x=(p.x+C.W/2-ox)*s,y=(p.y-(e.lk[2]?0.75:0.35)-oy)*s;const mine=e.body&&e.body===me;
+    if(used.some(u=>Math.abs(u[0]-x)<s*1.6&&Math.abs(u[1]-y)<s*0.5))continue;used.push([x,y]);
+    X.lineWidth=Math.max(3,s*0.12);X.strokeStyle='rgba(3,9,24,.9)';const t=mine?'SEN':e.name;X.strokeText(t,x,y);X.fillStyle=mine?'#00e5ff':'#ffffff';X.fillText(t,x,y)}
+  // minimap
+  if(g.mode!=='demo'){const dp=Math.min(2,devicePixelRatio||1),mw=Math.min(150*dp,w*0.3),mh=mw*L.H/L.W,mx=(w-mw)/2,my=(land?54:60)*dp;
+    X.fillStyle='rgba(3,9,24,.7)';X.fillRect(mx-4*dp,my-4*dp,mw+8*dp,mh+8*dp);
+    X.strokeStyle=rgba(P.edge,0.6);X.lineWidth=2*dp;X.beginPath();const wp=L.wp;X.moveTo(mx+wp[0][0]/L.W*mw,my+wp[0][1]/L.H*mh);for(let i=1;i<=4;i++){const q=wp[i%4];X.lineTo(mx+q[0]/L.W*mw,my+q[1]/L.H*mh)}X.stroke();
+    for(const [p,e] of vis){X.fillStyle=e.col;const r=(e.body&&e.body===me?3.5:2.5)*dp;X.beginPath();X.arc(mx+(p.x+0.35)/L.W*mw,my+(p.y+p.h/2)/L.H*mh,r,0,7);X.fill()}}
+  if(g.t<0.8&&g.mode!=='demo'){const n=g.t<0?Math.ceil(-g.t):0;X.textBaseline='middle';
+    X.font='700 '+(s*3.2)+'px "Chakra Petch",sans-serif';X.lineWidth=s*0.3;X.strokeStyle='#030918';const t=n?String(n):'KOŞ!';X.strokeText(t,w/2,h*0.42);X.fillStyle=n?'#ffffff':'#00e5ff';X.fillText(t,w/2,h*0.42);
+    X.font='600 '+(s*0.8)+'px "Chakra Petch",sans-serif';X.lineWidth=s*0.15;const sub=L.m.n+' · '+(SPD.find(q=>q[0]===L.spd)||SPD[1])[1];X.strokeText(sub,w/2,h*0.42+s*2.4);X.fillStyle=P.edge;X.fillText(sub,w/2,h*0.42+s*2.4)}
+}
+function drawPreview(now){
+  const pw=220,ph=280;X=pctx;X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,pw,ph);
+  const sc=88;X.setTransform(sc,0,0,sc,pw/2-C.W/2*sc,ph-36);
+  const tm=now/1000;
+  runner({x:0,y:-C.H,h:C.H,a:1,s:0,hk:0,st:0,ph:tm*4,vx:9,g:1,f:1},COLS[LOOK[0]],LOOK,tm);
+  X.setTransform(1,0,0,1,0,0);X.fillStyle='rgba(0,229,255,.5)';X.fillRect(28,ph-36,pw-56,3);
+  X=ctx;
+}
+
+/* ---------- loop ---------- */
+startDemo();ui();netInit();
+let last=performance.now(),acc=0,uiT=0;
+function frame(now){
+  acc+=Math.min(0.1,(now-last)/1000);last=now;
+  netTick();
+  while(acc>=1/60){if(G)tickGame(G,1/60);inp.jp=false;inp.ip=false;acc-=1/60}
+  if(G&&G.mode==='demo'&&((G.over&&G.overT>1.2)||G.t>70))startDemo();
+  draw(now);hudTick();netSend(now);
+  if(!G||G.mode==='demo')drawPreview(now);
+  if(now-uiT>700){uiT=now;if(!G||G.mode==='demo')ui()}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
